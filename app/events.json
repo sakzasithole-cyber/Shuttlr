@@ -1,0 +1,19 @@
+{
+  "checked": "2026-12-23",
+  "events": [
+    { "name": "Soweto Derby", "start": "2027-03-13", "end": "2027-03-13", "place": "Johannesburg", "region": "Gauteng", "type": "Sport", "icon": "ball", "site": "https://www.psl.co.za/", "note": "Kaizer Chiefs and Orlando Pirates. Check the PSL site for the venue and kick-off." },
+    { "name": "Cape Town Cycle Tour", "start": "2027-03-14", "end": "2027-03-14", "place": "Cape Town", "region": "Western Cape", "type": "Sport", "icon": "bike", "site": "https://www.capetowncycletour.com/" },
+    { "name": "Cape Town International Jazz Festival", "start": "2027-03-19", "end": "2027-03-21", "place": "Cape Town city centre", "region": "Western Cape", "type": "Music", "icon": "jazz", "site": "https://www.capetownjazzfest.com/" },
+    { "name": "Splashy Fen", "start": "2027-03-25", "end": "2027-03-29", "place": "Underberg", "region": "KwaZulu-Natal", "type": "Music", "icon": "tent", "site": "https://splashyfen.co.za/" },
+    { "name": "Two Oceans Marathon", "start": "2027-04-03", "end": "2027-04-04", "place": "Cape Town", "region": "Western Cape", "type": "Sport", "icon": "run", "site": "https://www.twooceansmarathon.org.za/", "note": "Half marathon on Saturday, ultra on Sunday." },
+    { "name": "Delicious Festival", "start": "2027-04-10", "end": "2027-04-11", "place": "Kyalami Grand Prix Circuit, Midrand", "region": "Gauteng", "type": "Music", "icon": "food", "site": "https://deliciousfestival.com/" },
+    { "name": "AfrikaBurn", "start": "2027-04-26", "end": "2027-05-02", "place": "Tankwa Karoo", "region": "Northern Cape", "type": "Arts", "icon": "fire", "site": "https://www.afrikaburn.org/" },
+    { "name": "Ultra Cape Town", "start": "2027-04-30", "end": "2027-04-30", "place": "The Ostrich, Cape Town", "region": "Western Cape", "type": "Music", "icon": "stage", "site": "https://ultrasouthafrica.com/tickets/cpt/", "note": "Over 18s only." },
+    { "name": "Ultra Johannesburg", "start": "2027-05-01", "end": "2027-05-01", "place": "Expo Centre, Nasrec", "region": "Gauteng", "type": "Music", "icon": "stage", "site": "https://ultrasouthafrica.com/tickets/jhb/", "note": "Over 18s only." },
+    { "name": "MTN Bushfire", "start": "2027-05-28", "end": "2027-05-30", "place": "House on Fire, Malkerns", "region": "Eswatini", "type": "Music", "icon": "fire", "site": "https://www.bush-fire.com/", "note": "You'll cross a border, so take a valid passport." },
+    { "name": "Comrades Marathon", "start": "2027-06-13", "end": "2027-06-13", "place": "Pietermaritzburg to Durban", "region": "KwaZulu-Natal", "type": "Sport", "icon": "run", "site": "https://comrades.com/home" },
+    { "name": "Cricket World Cup", "start": "2027-10-02", "end": "2027-11-21", "place": "Eight South African cities, plus Zimbabwe and Namibia", "region": "Several", "type": "Sport", "icon": "cricket", "site": "https://www.icc-cricket.com/tournaments/icc-cricket-world-cup-2027" },
+    { "name": "National Arts Festival", "when": "Usually late June to early July", "place": "Makhanda", "region": "Eastern Cape", "type": "Arts", "icon": "tent", "site": "https://nationalartsfestival.co.za/" },
+    { "name": "Durban July", "when": "Usually early July", "place": "Greyville, Durban", "region": "KwaZulu-Natal", "type": "Sport", "icon": "horse", "site": "https://www.hollywoodbetsdurbanjuly.co.za/" }
+  ]
+}

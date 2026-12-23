@@ -32,7 +32,8 @@
     <a class="brand" href="/">Shuttlr</a>
     <nav aria-label="Main">
       <a href="/" aria-current="page">Riders</a>
-      <a href="/operators/">Shuttle operators</a>
+      <a href="/app/">Events</a>
+      <a href="/operators/">Operators</a>
     </nav>
   </div>
 </header>
@@ -108,7 +109,7 @@
           <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" maxlength="200" required></div>
           <div class="field"><label for="mobile">WhatsApp number <small>(optional)</small></label><input id="mobile" name="mobile" type="tel" autocomplete="tel" maxlength="25"></div>
           <div class="field"><label for="event">Which event do you want to get to?</label><input id="event" name="event" list="events" maxlength="120" autocomplete="off" required></div>
-          <datalist id="events"><option value="MTN Bushfire"><option value="Ultra Cape Town"><option value="Ultra Johannesburg"><option value="Cape Town Jazz Festival"><option value="Rocking the Daisies"><option value="Soweto Derby"></datalist>
+          <datalist id="events"><option value="MTN Bushfire"><option value="Ultra Cape Town"><option value="Ultra Johannesburg"><option value="Cape Town Jazz Festival"><option value="Splashy Fen"><option value="AfrikaBurn"><option value="Soweto Derby"></datalist>
           <div class="pair">
             <div class="field"><label for="from">Leaving from</label><input id="from" name="from" placeholder="Suburb or town" autocomplete="address-level2" maxlength="100" required></div>
             <div class="field"><label for="people">How many of you?</label><input id="people" name="people" type="number" inputmode="numeric" min="1" max="60" value="1" required></div>
@@ -134,12 +135,13 @@
     <div>
       <h2>Where do you want to go?</h2>
       <p>Pick one of these or type any other event into the form. Requests help us decide which routes to set up first.</p>
+      <p><a href="/app/">See all events</a></p>
     </div>
     <ul class="rows">
-      <li class="event"><div><h3>MTN Bushfire</h3><p>Usually late May, Malkerns, Eswatini. 2027 dates still to be announced. You'll cross a border, so you'll need a valid passport.</p></div><button type="button" data-event="MTN Bushfire">I want a ride</button></li>
-      <li class="event"><div><h3>Cape Town International Jazz Festival</h3><p>March 2027, Cape Town</p></div><button type="button" data-event="Cape Town Jazz Festival">I want a ride</button></li>
-      <li class="event"><div><h3>Ultra Cape Town</h3><p>30 April 2027, The Ostrich</p></div><button type="button" data-event="Ultra Cape Town">I want a ride</button></li>
-      <li class="event"><div><h3>Ultra Johannesburg</h3><p>1 May 2027, Expo Centre, Nasrec</p></div><button type="button" data-event="Ultra Johannesburg">I want a ride</button></li>
+      <li class="event"><div><h3><a href="https://www.bush-fire.com/" target="_blank" rel="noopener">MTN Bushfire</a></h3><p>28 to 30 May 2027, Malkerns, Eswatini. You'll cross a border, so take a valid passport.</p></div><button type="button" data-event="MTN Bushfire">I want a ride</button></li>
+      <li class="event"><div><h3><a href="https://www.capetownjazzfest.com/" target="_blank" rel="noopener">Cape Town International Jazz Festival</a></h3><p>19 to 21 March 2027, Cape Town</p></div><button type="button" data-event="Cape Town Jazz Festival">I want a ride</button></li>
+      <li class="event"><div><h3><a href="https://ultrasouthafrica.com/tickets/cpt/" target="_blank" rel="noopener">Ultra Cape Town</a></h3><p>30 April 2027, The Ostrich</p></div><button type="button" data-event="Ultra Cape Town">I want a ride</button></li>
+      <li class="event"><div><h3><a href="https://ultrasouthafrica.com/tickets/jhb/" target="_blank" rel="noopener">Ultra Johannesburg</a></h3><p>1 May 2027, Expo Centre, Nasrec</p></div><button type="button" data-event="Ultra Johannesburg">I want a ride</button></li>
     </ul>
   </div>
 </section>

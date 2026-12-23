@@ -4,6 +4,7 @@ The registration site for shuttlr.co.za. It's plain HTML, CSS and JavaScript wit
 
 - `index.html`: riders
 - `operators/`: shuttle operators
+- `app/`: the events app. Edit `app/events.json` to add or change events
 - `privacy/`: privacy notice
 - `assets/scene.js`: the van at the top, which reacts to the event and group size
 - `assets/game.js`: the pothole game. Link straight to it with `/#game`
@@ -35,6 +36,10 @@ This is optional. Google suggests suburbs and towns as people type. Without a ke
 4. Under the API's **Quotas**, set a daily limit of about 300 requests to stay inside the free amount. Set a budget alert too.
 5. Paste the key into `googleMapsKey` in `assets/config.js`.
 
+## Events in the app
+
+Each event in `app/events.json` has a name, `start` and `end` dates (year-month-day), place, region, type, icon and official site (`https://` only). If there are no dates yet, leave them out and use `when`, e.g. "Usually early July". Events disappear the day after they end. Dates were last checked on 23 December 2026.
+
 ## Links for ads and posts
 
 Add tags to a link and the sheet records where each person came from:
@@ -50,3 +55,4 @@ Add `event` to fill in the event for them:
 
     python3 -m http.server 8000
     node tests/registration.test.js   # needs Playwright
+    node tests/app.test.js
