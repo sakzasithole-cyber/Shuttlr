@@ -24,8 +24,11 @@
     <h1>Where to?</h1>
     <!-- The search box is the van's destination board -->
     <div class="van">
-      <label for="find" class="hide">Search events, places or provinces</label>
-      <input id="find" type="search" placeholder="Event, city or province" autocomplete="off">
+      <form id="search" role="search">
+        <label for="find" class="hide">Search events, places or provinces</label>
+        <input id="find" type="search" enterkeyhint="search" placeholder="Search event or city" autocomplete="off">
+        <button aria-label="Search"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="13" r="8.5" fill="#fff" stroke="#17191c" stroke-width="4"/><path d="M20 20l8 8" stroke="#17191c" stroke-width="5" stroke-linecap="round"/></svg></button>
+      </form>
       <i></i><i></i>
     </div>
   </div>

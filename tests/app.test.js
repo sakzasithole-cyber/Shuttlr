@@ -44,6 +44,11 @@ const server = http.createServer((req, res) => {
     await page.click("#filters button:text-is('All')"); await page.fill("#find", "Oppi koppi");
     assert.equal(await page.getAttribute("#list a", "href"), "/?event=Oppi%20koppi&utm_source=app#register");
 
+    await page.fill("#find", ""); await page.click("#search button");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "find");
+    await page.fill("#find", "durban"); await page.keyboard.press("Enter");
+    assert.notEqual(await page.evaluate(() => document.activeElement.id), "find"); assert.equal((await names()).length, 2);
+
     // The ride button goes to the form with the event filled in
     await page.fill("#find", "bushfire"); await page.click(".ride");
     await page.waitForSelector("#event"); assert.equal(await page.inputValue("#event"), "MTN Bushfire");

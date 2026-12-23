@@ -98,6 +98,13 @@
     render();
   };
   $("find").addEventListener("input", render);
+  // Results are already showing: the button puts the keyboard away, or opens it if nothing's typed
+  $("search").addEventListener("submit", e => {
+    e.preventDefault();
+    if (!$("find").value.trim()) return $("find").focus();
+    $("find").blur(); $("list").scrollIntoView({ block: "start" });
+  });
+  document.addEventListener("touchstart", () => {}, { passive: true }); // iPhones need this to show presses
   start();
 
   /* Adding it to the home screen */

@@ -1,5 +1,6 @@
 (() => {
   const cfg = window.SHUTTLR || {};
+  document.addEventListener("touchstart", () => {}, { passive: true }); // iPhones need this to show presses
 
   /* Contact details, shown only once they are filled in */
   document.querySelectorAll("[data-contact]").forEach(el => {

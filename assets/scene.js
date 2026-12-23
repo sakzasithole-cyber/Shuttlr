@@ -33,8 +33,8 @@
     [/bush\s*fire/i, "bushfire"], [/ultra|electronic|edm|techno|house/i, "ultra"], [/jazz/i, "jazz"],
     [/derby|match|rugby|soccer|football|cricket|bok|chiefs|pirates|bafana|proteas/i, "match"]
   ];
-  const setPlace = () => {
-    const found = places.find(([re]) => re.test(event.value));
+  const setPlace = (name = event.value) => {
+    const found = places.find(([re]) => re.test(name));
     const place = found ? found[1] : "festival";
     if ((van.dataset.place || "festival") === place) return;
     van.dataset.place = place;
@@ -42,8 +42,13 @@
   };
 
   let audio;
+  const hop = () => { van.classList.remove("hop"); van.getBoundingClientRect(); van.classList.add("hop"); };
   const hoot = () => {
-    van.classList.remove("hop"); van.getBoundingClientRect(); van.classList.add("hop");
+    hop();
+    // Starting sound can stall a phone, so let the van move first
+    requestAnimationFrame(() => setTimeout(sound));
+  };
+  const sound = () => {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
     audio = audio || new Ctx();
@@ -66,15 +71,57 @@
     if (act === "night") e.target.setAttribute("aria-pressed", van.classList.toggle("night"));
     if (act === "friend") {
       people.value = Math.min(+people.max, (parseInt(people.value, 10) || 0) + 1);
-      seat(people.value);
+      people.dispatchEvent(new Event("input"));
     }
   });
   van.querySelector(".ride").addEventListener("click", hoot);
 
   if (event) {
-    event.addEventListener("input", setPlace);
-    document.querySelectorAll("[data-event]").forEach(b => b.addEventListener("click", setPlace));
+    event.addEventListener("input", () => setPlace());
+    document.querySelectorAll("[data-event]").forEach(b => b.addEventListener("click", () => setPlace()));
     people.addEventListener("input", () => seat(people.value));
     setPlace(); seat(people.value);
+    steps();
   } else seat(SEATS); // operators see a full van
+
+  // The three slides: swipe, or tap 1, 2, 3. The van acts out each one.
+  function steps() {
+    const slides = document.querySelector(".slides"), dots = document.querySelector(".dots");
+    const [...buttons] = dots.querySelectorAll("button:not(.next)"), next = dots.querySelector(".next");
+    const board = van.querySelector(".board");
+    let at = 0;
+    const act = i => {
+      const mine = event.value.trim();
+      const name = mine || (i ? "MTN Bushfire" : "");
+      setPlace(name);
+      if (!mine) board.textContent = name || "Where to?";
+      seat(i ? Math.max(people.value, 8) : people.value);
+      van.classList.toggle("night", i === 2);
+      if (i) hop();
+    };
+    const mark = i => {
+      if (i === at) return;
+      at = i;
+      buttons.forEach((b, n) => n === i ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current"));
+      next.textContent = i === 2 ? "Go" : "Next";
+      act(i);
+    };
+    const go = i => { mark(i); slides.scrollTo({ left: i * slides.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); moving = Date.now(); };
+    let moving = 0, wait;
+    dots.hidden = false;
+    buttons.forEach((b, i) => b.addEventListener("click", () => go(i)));
+    next.addEventListener("click", () => {
+      if (at < 2) return go(at + 1);
+      document.getElementById("register").scrollIntoView();
+      form.elements.name.focus({ preventScroll: true });
+    });
+    slides.addEventListener("scroll", () => {
+      if (Date.now() - moving < 600) return; // our own scrolling, already marked
+      cancelAnimationFrame(wait);
+      wait = requestAnimationFrame(() => mark(Math.round(slides.scrollLeft / slides.clientWidth)));
+    }, { passive: true });
+    addEventListener("resize", () => slides.scrollTo({ left: at * slides.clientWidth }));
+    // Typing in the form puts the van back to what the rider chose
+    [event, people].forEach(f => f.addEventListener("input", () => { setPlace(); seat(people.value); van.classList.remove("night"); }));
+  }
 })();

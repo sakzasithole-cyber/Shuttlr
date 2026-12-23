@@ -15,8 +15,12 @@ button { font: 700 1rem Overpass, Arial, sans-serif; color: var(--ink); cursor: 
 h1 { font-size: clamp(2.3rem, 9vw, 3.2rem); font-weight: 850; letter-spacing: -.03em; line-height: 1.1; margin: 8px 0 16px; }
 
 .van { position: relative; background: #fff; border: 3px solid var(--ink); border-bottom-width: 4px; border-radius: 22px 46px 6px 6px; padding: 18px 34px 34px 16px; margin-bottom: 14px; }
-.van input { width: 100%; min-height: 52px; border: 0; border-radius: 4px; padding: 10px 14px; background: var(--ink); color: var(--taxi); font: 700 1.15rem Overpass, Arial, sans-serif; -webkit-appearance: none; appearance: none; }
-.van input::placeholder { color: var(--taxi); opacity: .75; }
+.van form { display: grid; grid-template-columns: 1fr 58px; border: 3px solid var(--ink); border-radius: 6px; overflow: hidden; }
+.van form:focus-within { outline: 3px solid #1a5fd0; outline-offset: 2px; }
+.van button { border: 0; background: var(--taxi); display: grid; place-items: center; padding: 0; }
+.van button svg { width: 30px; height: 30px; }
+.van input { width: 100%; min-height: 56px; border: 0; border-radius: 0; outline: 0; padding: 10px 14px; background: var(--ink); color: var(--taxi); font: 700 1.15rem Overpass, Arial, sans-serif; -webkit-appearance: none; appearance: none; }
+.van input::placeholder { color: #fff; opacity: 1; }
 .van input::-webkit-search-cancel-button { filter: invert(1); }
 .van::after { content: ""; position: absolute; right: -3px; bottom: 26px; width: 15px; height: 20px; background: var(--taxi); border: 3px solid var(--ink); border-radius: 4px 0 0 4px; }
 .van i { position: absolute; bottom: -18px; width: 42px; height: 42px; border-radius: 50%; background: radial-gradient(#d5d7da 0 9px, var(--ink) 10px); }
@@ -40,3 +44,9 @@ h2 { font-size: 1.35rem; font-weight: 800; letter-spacing: -.01em; padding: 26px
 .ride:hover { background: #f0b400; }
 .empty { padding: 34px 0; max-width: 34em; }
 .foot { font-size: .93rem; color: var(--soft); border-top: 1px solid var(--line); padding: 18px 0; } .foot:last-child { padding-bottom: calc(36px + env(safe-area-inset-bottom)); }
+
+/* Respond the moment a finger lands, and don't wait to see if it's a double-tap zoom */
+a, button, input, select, summary, label, .event { touch-action: manipulation; -webkit-tap-highlight-color: rgba(23, 25, 28, .15); }
+button:active, .ride:active { transform: scale(.97); }
+.event:active { background: #fff3cf; } .event:has(.ride:active) { background: none; }
+#list { scroll-margin-top: 12px; }

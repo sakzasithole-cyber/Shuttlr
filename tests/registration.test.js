@@ -114,8 +114,20 @@ const server = http.createServer((req, res) => {
     for (const [name, want] of [["MTN Bushfire", "bushfire"], ["Ultra Cape Town", "ultra"], ["Cape Town Jazz Festival", "jazz"], ["Soweto Derby", "match"], ["Rocking the Daisies", "festival"]]) {
       await page.fill("#event", name); assert.equal(await place(), want);
     }
-    await page.click('[data-do="hoot"]'); await page.click('[data-do="night"]');
-    assert.ok(await page.locator(".van.night").count());
+    await page.click('[data-do="hoot"]');
+
+    // The 1, 2, 3 slides: buttons and swipes move together, and Go leads to the form
+    await page.goto(base + "/");
+    const slide = () => page.evaluate(() => { const s = document.querySelector(".slides"); return Math.round(s.scrollLeft / s.clientWidth) + 1; });
+    const step = () => page.textContent(".dots [aria-current]"), next = () => page.click(".dots .next");
+    await next(); assert.equal(await step(), "2"); assert.equal(await place(), "bushfire"); assert.equal(await heads(), 8);
+    await next(); assert.equal(await step(), "3"); assert.ok(await page.locator(".van.night").count());
+    await page.waitForTimeout(700); assert.equal(await slide(), 3);
+    await page.evaluate(() => document.querySelector(".slides").scrollTo({ left: 0 })); await page.waitForTimeout(200);
+    assert.equal(await step(), "1"); assert.equal(await page.textContent(".board"), "Where to?"); assert.equal(await heads(), 1);
+    await next(); await next(); await next();
+    assert.equal(await page.evaluate(() => document.activeElement.id), "name");
+    assert.equal(await page.inputValue("#people"), "1"); assert.equal(await page.inputValue("#event"), "");
 
     // Never hopping ends the game with a score to share
     await page.click("#play"); await page.keyboard.press("Space");

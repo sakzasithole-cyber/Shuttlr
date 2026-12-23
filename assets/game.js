@@ -10,7 +10,7 @@
   let best = 0;
   try { best = +localStorage.getItem("shuttlr-best") || 0; } catch {}
 
-  const reset = () => { g = { on: false, x: 0, y: 0, vy: 0, speed: 270, tyres: 3, friends: 0, items: [], next: 700, safe: 0, note: "", noteFor: 0 }; };
+  const reset = () => { g = { on: false, x: 0, y: 0, vy: 0, speed: 270, tyres: 3, friends: 0, items: [], next: 700, safe: 0, early: 0, note: "", noteFor: 0 }; };
 
   const add = () => {
     const hole = Math.random() < .6;
@@ -23,7 +23,8 @@
     g.speed = Math.min(540, 220 + W * .4, g.speed + 6 * dt);
     g.x += g.speed * dt;
     g.vy += 2000 * dt; g.y = Math.min(0, g.y + g.vy * dt);
-    if (g.y === 0) g.vy = 0;
+    if (g.y === 0) { g.vy = 0; if (g.early > 0) { g.early = 0; g.vy = -640; } }
+    g.early -= dt;
     g.safe -= dt; g.noteFor -= dt;
     while (g.next < g.x + W + 200) add();
     for (const it of g.items) {
@@ -99,7 +100,8 @@
     draw();
     if (g.on) frame = requestAnimationFrame(tick);
   };
-  const hop = () => { if (g.on && g.y === 0) g.vy = -640; };
+  // A tap just before landing counts as soon as the wheels touch down
+  const hop = () => { if (g.on) { if (g.y === 0) g.vy = -640; else g.early = .16; } };
 
   const start = () => {
     cancelAnimationFrame(frame);

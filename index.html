@@ -42,7 +42,14 @@
   <div class="wrap">
     <div>
       <h1>Leave the car at home. Share a shuttle to the event.</h1>
-      <p class="lead">Shuttlr will let you compare vetted shuttle operators going to festivals, concerts and matches, then book a seat there and back.</p>
+      <div class="steps" role="group" aria-label="How Shuttlr works, in three steps">
+        <ol class="slides" tabindex="0">
+          <li><b>1</b><div><h2>Pick your event</h2><p>Festivals, concerts and matches, with shuttles there and back.</p></div></li>
+          <li><b>2</b><div><h2>Request your seats</h2><p>You only pay if the shuttle confirms within 12 hours.</p></div></li>
+          <li><b>3</b><div><h2>Ride</h2><p>The shuttle gets its money after you've had your ride.</p></div></li>
+        </ol>
+        <div class="dots" hidden><button type="button" aria-label="Step 1" aria-current="step">1</button><button type="button" aria-label="Step 2">2</button><button type="button" aria-label="Step 3">3</button><button type="button" class="next">Next</button></div>
+      </div>
       <svg class="van" viewBox="0 -170 760 490" role="img" aria-label="A shuttle van with a destination board, arriving at a festival with tents, a stage and floodlights">
         <rect class="sky" y="-170" width="760" height="490" rx="8" fill="#3b4d8c"/>
         <g class="stars" fill="#fff"><circle cx="40" cy="-130" r="3"/><circle cx="210" cy="-145" r="2.5"/><circle cx="330" cy="-125" r="3"/><circle cx="600" cy="-145" r="3"/><circle cx="742" cy="-40" r="2.5"/><circle cx="34" cy="-20" r="2.5"/></g>
@@ -98,7 +105,7 @@
         <text class="board" x="227" y="184" text-anchor="middle">Where to?</text>
         </g><g class="wheel"><circle cx="138" cy="264" r="42" fill="#17191c"/><circle cx="138" cy="264" r="20" fill="#d5d7da"/><path d="M138 247v34M121 264h34" stroke="#17191c" stroke-width="4"/></g><g class="wheel"><circle cx="622" cy="264" r="42" fill="#17191c"/><circle cx="622" cy="264" r="20" fill="#d5d7da"/><path d="M622 247v34M605 264h34" stroke="#17191c" stroke-width="4"/></g></g>
       </svg>
-      <div class="controls" hidden><button type="button" data-do="friend">Add a friend</button><button type="button" data-do="hoot">Hoot</button><button type="button" data-do="night" aria-pressed="false">Night</button></div>
+      <div class="controls" hidden><button type="button" data-do="friend">Add a friend</button><button type="button" data-do="hoot">Hoot</button></div>
     </div>
     <div class="panel" id="register">
       <div data-form>
@@ -164,45 +171,11 @@
 
 <section class="plain">
   <div class="wrap split">
-    <div>
-      <h2>What you'll see before you pay</h2>
-      <p>You'll know who is driving, which vehicle is coming and the full price before you book.</p>
-    </div>
-    <div>
-      <div class="ticket">
-        <div>
-          <h3>Observatory to the festival, and back</h3>
-          <dl>
-            <div><dt>Pick-up</dt><dd>07:00, Lower Main Road</dd></div>
-            <div><dt>Return</dt><dd>23:30, main gate</dd></div>
-            <div><dt>Driver</dt><dd>Name, photo and professional driving permit</dd></div>
-            <div><dt>Vehicle</dt><dd>16-seater, with make, colour and number plate</dd></div>
-          </dl>
-        </div>
-        <div class="stub"><p class="price">R250</p><p>per seat, return</p></div>
-      </div>
-      <p class="caption">An example to show the layout. It isn't a real trip or price.</p>
-    </div>
-  </div>
-</section>
-
-<section class="plain">
-  <div class="wrap split">
-    <h2>How booking will work</h2>
-    <ol class="rows">
-      <li><h3>Find your event and compare operators</h3><p>Sort by price, pick-up point or rating. You won't need an account to look.</p></li>
-      <li><h3>Verify your ID once</h3><p>Drivers will know who is getting on. They'll see your name and photo, never your ID number or documents.</p></li>
-      <li><h3>Pay when you request your seat</h3><p>It shows as a pending charge on your card. The shuttle has 12 hours to confirm. If they say no or don't answer, the charge is released.</p></li>
-      <li><h3>Your money is held until the ride is done</h3><p>Once the shuttle confirms, your payment is held in escrow. The shuttle is only paid after your ride.</p></li>
-      <li><h3>Get your confirmation on WhatsApp</h3><p>It'll have the pick-up point, the time, your driver and the number plate.</p></li>
-    </ol>
-  </div>
-</section>
-
-<section class="plain">
-  <div class="wrap split">
     <h2>Questions</h2>
     <div>
+      <details><summary>How does paying work?</summary><p>You pay when you request a seat, and it shows as a pending charge on your card. The shuttle has 12 hours to confirm. If they say no or don't answer, the charge is released. If they confirm, your money is held in escrow and the shuttle is only paid after your ride.</p></details>
+      <details><summary>What will I know before I pay?</summary><p>The full price, the pick-up point and times, who's driving, and the vehicle with its number plate.</p></details>
+      <details><summary>Will I need to verify my ID?</summary><p>Yes, once. Drivers will see your name and photo, never your ID number or documents.</p></details>
       <details><summary>When can I book?</summary><p>We haven't set a date yet. Everyone who registers will hear from us when bookings open.</p></details>
       <details><summary>Does registering cost anything or commit me to a trip?</summary><p>No. You're telling us which ride you'd like, and there's nothing to pay.</p></details>
       <details><summary>Will there be a booking fee?</summary><p>No. The price you see will be the price you pay. Operators pay Shuttlr 10% of each confirmed booking.</p></details>
