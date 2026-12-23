@@ -1,0 +1,60 @@
+// The payment rules. Run: node --test tests/bookings.test.mjs
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createBookings, BookingError } from "../app/bookings.js";
+const HOUR = 3600e3;
+const setup = (trip = {}) => {
+  let time = 0; const calls = [], down = new Set();
+  const op = name => async x => { if (down.has(name)) throw new Error(name + " is down"); calls.push([name, x.amount]); return { hold: "h" }; };
+  const payments = Object.fromEntries(["hold", "capture", "release", "refund", "payout"].map(n => [n, op(n)]));
+  const trips = new Map([["t", { seats: 4, price: 25000, departs: 100 * HOUR, operator: "op", ...trip }]]);
+  const b = createBookings({ trips, payments, now: () => time });
+  return { b, calls, down, pass: h => { time += h * HOUR; }, ask: (seats = 2) => b.request({ tripId: "t", rider: "r", seats }) };
+};
+const refused = p => assert.rejects(p, BookingError);
+
+test("confirmed in time: escrow until the ride, then the shuttle gets 90%", async () => {
+  const s = setup(), x = await s.ask();
+  assert.deepEqual([x.status, x.money], ["requested", "pending"]);
+  s.pass(11.99); await s.b.confirm(x.id); assert.equal(x.money, "escrow");
+  await refused(s.b.fulfil(x.id)); assert.equal(x.money, "escrow");
+  s.pass(100); await s.b.fulfil(x.id); assert.equal(x.money, "paid out");
+  assert.deepEqual(s.calls, [["hold", 50000], ["capture", 50000], ["payout", 45000]]);
+  await refused(s.b.fulfil(x.id)); await refused(s.b.refund(x.id)); assert.equal(s.calls.length, 3);
+});
+test("declined: the pending charge is released and never taken", async () => {
+  const s = setup(), x = await s.ask(4); assert.equal(s.b.seatsLeft("t"), 0);
+  await s.b.decline(x.id); assert.equal(x.money, "returned"); assert.equal(s.b.seatsLeft("t"), 4);
+  await refused(s.b.confirm(x.id)); assert.deepEqual(s.calls.map(c => c[0]), ["hold", "release"]);
+});
+test("no answer in 12 hours: released, by the clean-up or by a late confirm", async () => {
+  const s = setup(), x = await s.ask(1), y = await s.ask(1);
+  s.pass(11.9); await s.b.tidy(); assert.equal(x.status, "requested");
+  s.pass(.1); await refused(s.b.confirm(x.id)); await s.b.tidy();
+  for (const z of [x, y]) assert.deepEqual([z.status, z.money], ["expired", "returned"]);
+  assert.ok(!s.calls.some(c => c[0] === "capture"));
+});
+test("a shuttle leaving sooner than 12 hours must confirm before it leaves", async () => {
+  const s = setup({ departs: 5 * HOUR }), x = await s.ask(); s.pass(5);
+  await refused(s.b.confirm(x.id)); assert.equal(x.money, "returned"); await refused(s.ask());
+});
+test("two people can't get the last seats", async () => {
+  const s = setup(), r = await Promise.allSettled([s.ask(3), s.ask(3)]);
+  assert.deepEqual(r.map(x => x.status), ["fulfilled", "rejected"]); assert.equal(s.calls.length, 1);
+  for (const n of [0, -1, 1.5, "2"]) await refused(s.ask(n));
+});
+test("a refused card books nothing, and a failed capture leaves it unconfirmed", async () => {
+  const s = setup(); s.down.add("hold"); await assert.rejects(s.ask()); assert.equal(s.b.seatsLeft("t"), 4);
+  s.down.clear(); const x = await s.ask(); s.down.add("capture"); await assert.rejects(s.b.confirm(x.id));
+  assert.deepEqual([x.status, x.money], ["requested", "pending"]);
+});
+test("money still owed is retried once the payment company is back, and sent once", async () => {
+  const s = setup(), x = await s.ask(); s.down.add("release"); await s.b.decline(x.id);
+  assert.deepEqual([x.status, x.money, x.owed], ["declined", "pending", "release"]);
+  s.down.clear(); await s.b.tidy(); await s.b.tidy();
+  assert.equal(x.money, "returned"); assert.equal(s.calls.filter(c => c[0] === "release").length, 1);
+});
+test("a ride that didn't happen is refunded in full", async () => {
+  const s = setup(), x = await s.ask(); await s.b.confirm(x.id); await s.b.refund(x.id);
+  assert.deepEqual(s.calls.at(-1), ["refund", 50000]); assert.equal(x.money, "returned");
+});

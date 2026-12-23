@@ -5,6 +5,8 @@ The registration site for shuttlr.co.za. It's plain HTML, CSS and JavaScript wit
 - `index.html`: riders
 - `operators/`: shuttle operators
 - `app/`: the events app. Edit `app/events.json` to add or change events
+- `app/bookings.js`: the booking and payment rules, not connected to a payment company yet
+- `app/demo/`: a click-through of those rules with pretend money
 - `privacy/`: privacy notice
 - `assets/scene.js`: the van at the top, which reacts to the event and group size
 - `assets/game.js`: the pothole game. Link straight to it with `/#game`
@@ -56,3 +58,4 @@ Add `event` to fill in the event for them:
     python3 -m http.server 8000
     node tests/registration.test.js   # needs Playwright
     node tests/app.test.js
+    node --test tests/bookings.test.mjs

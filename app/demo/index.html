@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Booking demo: Shuttlr</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app/app.css">
+<style>
+  .warn { background: var(--ink); color: #fff; padding: 10px 0; font-weight: 650; }
+  header { padding-bottom: 22px; } header p { max-width: 36em; }
+  .track { position: sticky; top: 0; z-index: 2; background: #fff; padding: 1px 0 10px; }
+  .road { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 0 8px; padding-top: 74px; border: 0; text-align: center; }
+  .road::before { content: ""; position: absolute; left: 0; right: 0; top: 58px; height: 5px; background: var(--ink); }
+  .road b { display: block; line-height: 1.25; } .road small { font-size: .9rem; color: var(--soft); }
+  .cash { position: absolute; top: 14px; left: calc((100% / 3) * var(--at, 0) + 100% / 6); transform: translateX(-50%); transition: left .7s; background: var(--taxi); border: 3px solid var(--ink); border-radius: 6px; padding: 5px 12px; font-weight: 800; white-space: nowrap; }
+  .cash.pending { background: #fff; border-style: dashed; }
+  .say { font-weight: 650; min-height: 3em; margin: 14px 0 4px; }
+  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .side { border: 2px solid var(--ink); border-radius: 6px; padding: 18px; }
+  .side h2 { padding: 0 0 6px; } .side p { margin-bottom: 14px; }
+  .side button, .again { border: 0; border-radius: 4px; padding: 11px 15px; min-height: 46px; background: var(--taxi); margin: 0 6px 8px 0; }
+  .side button.no { background: #fff; border: 2px solid var(--ink); }
+  button:disabled { opacity: .35; cursor: default; }
+  .time { margin-top: 14px; } .again { background: none; text-decoration: underline; padding-left: 0; }
+  @media (max-width: 560px) { .sides { grid-template-columns: 1fr; } .cash { font-size: .95rem; } }
+  @media (prefers-reduced-motion: reduce) { .cash { transition: none; } }
+</style>
+<script type="module" src="/app/demo/demo.js"></script>
+</head>
+<body>
+<p class="warn"><span class="in" style="display:block">Demo only. The shuttle isn't real and no money moves.</span></p>
+<header><div class="in">
+  <div class="bar"><a class="brand" href="/app/">Shuttlr</a></div>
+  <h1>How a booking gets paid</h1>
+  <p>Play both the rider and the shuttle, and follow the money.</p>
+</div></header>
+<main class="in">
+  <div class="track">
+  <div class="road" aria-hidden="true">
+    <span class="cash" id="cash">R700</span>
+    <div><b>Rider's bank</b><small id="s0"></small></div>
+    <div><b>Escrow</b><small id="s1"></small></div>
+    <div><b>Shuttle</b><small id="s2"></small></div>
+  </div>
+  <p class="say" id="say" role="status"></p>
+  </div>
+  <div class="sides">
+    <section class="side"><h2>Rider</h2><p>2 seats to MTN Bushfire at R350 each. Total R700.</p>
+      <button type="button" id="request">Pay and request seats</button></section>
+    <section class="side"><h2>Shuttle</h2><p id="clock"></p>
+      <button type="button" id="confirm">Confirm</button><button type="button" class="no" id="decline">Reject</button></section>
+  </div>
+  <section class="side time"><h2>Skip ahead</h2><p>Real bookings run on real time.</p>
+    <button type="button" id="wait">12 hours pass, no answer</button><button type="button" id="ride">The ride is done</button><button type="button" class="no" id="noride">The shuttle never came</button></section>
+  <button type="button" class="again" id="again">Start again</button>
+</main>
+</body>
+</html>
