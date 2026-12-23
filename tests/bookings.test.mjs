@@ -7,7 +7,7 @@ const setup = (trip = {}) => {
   let time = 0; const calls = [], down = new Set();
   const op = name => async x => { if (down.has(name)) throw new Error(name + " is down"); calls.push([name, x.amount]); return { hold: "h" }; };
   const payments = Object.fromEntries(["hold", "capture", "release", "refund", "payout"].map(n => [n, op(n)]));
-  const trips = new Map([["t", { seats: 4, price: 25000, departs: 100 * HOUR, operator: "op", ...trip }]]);
+  const trips = new Map([["t", { seats: 4, price: 25000, departs: 100 * HOUR, ends: 110 * HOUR, operator: "op", ...trip }]]);
   const b = createBookings({ trips, payments, now: () => time });
   return { b, calls, down, pass: h => { time += h * HOUR; }, ask: (seats = 2) => b.request({ tripId: "t", rider: "r", seats }) };
 };
@@ -17,10 +17,10 @@ test("confirmed in time: escrow until the ride, then the shuttle gets 90%", asyn
   const s = setup(), x = await s.ask();
   assert.deepEqual([x.status, x.money], ["requested", "pending"]);
   s.pass(11.99); await s.b.confirm(x.id); assert.equal(x.money, "escrow");
-  await refused(s.b.fulfil(x.id)); assert.equal(x.money, "escrow");
-  s.pass(100); await s.b.fulfil(x.id); assert.equal(x.money, "paid out");
+  s.pass(109.99); await s.b.tidy(); assert.equal(x.money, "escrow"); // 121.98: a moment before 12 hours after the end
+  s.pass(.02); await s.b.tidy(); await s.b.tidy(); assert.deepEqual([x.status, x.money], ["fulfilled", "paid out"]);
   assert.deepEqual(s.calls, [["hold", 50000], ["capture", 50000], ["payout", 45000]]);
-  await refused(s.b.fulfil(x.id)); await refused(s.b.refund(x.id)); assert.equal(s.calls.length, 3);
+  await refused(s.b.complain(x.id)); await refused(s.b.cancel(x.id)); await refused(s.b.refund(x.id)); assert.equal(s.calls.length, 3);
 });
 test("declined: the pending charge is released and never taken", async () => {
   const s = setup(), x = await s.ask(4); assert.equal(s.b.seatsLeft("t"), 0);
@@ -35,7 +35,7 @@ test("no answer in 12 hours: released, by the clean-up or by a late confirm", as
   assert.ok(!s.calls.some(c => c[0] === "capture"));
 });
 test("a shuttle leaving sooner than 12 hours must confirm before it leaves", async () => {
-  const s = setup({ departs: 5 * HOUR }), x = await s.ask(); s.pass(5);
+  const s = setup({ departs: 5 * HOUR, ends: 6 * HOUR }), x = await s.ask(); s.pass(5);
   await refused(s.b.confirm(x.id)); assert.equal(x.money, "returned"); await refused(s.ask());
 });
 test("two people can't get the last seats", async () => {
@@ -50,11 +50,36 @@ test("a refused card books nothing, and a failed capture leaves it unconfirmed",
 });
 test("money still owed is retried once the payment company is back, and sent once", async () => {
   const s = setup(), x = await s.ask(); s.down.add("release"); await s.b.decline(x.id);
-  assert.deepEqual([x.status, x.money, x.owed], ["declined", "pending", "release"]);
+  assert.deepEqual([x.status, x.money, x.owed[0].kind], ["declined", "pending", "release"]);
   s.down.clear(); await s.b.tidy(); await s.b.tidy();
   assert.equal(x.money, "returned"); assert.equal(s.calls.filter(c => c[0] === "release").length, 1);
 });
 test("a ride that didn't happen is refunded in full", async () => {
   const s = setup(), x = await s.ask(); await s.b.confirm(x.id); await s.b.refund(x.id);
   assert.deepEqual(s.calls.at(-1), ["refund", 50000]); assert.equal(x.money, "returned");
+});
+test("cancelling: free before the shuttle confirms or 24 hours ahead, half after that", async () => {
+  const s = setup(), early = await s.ask(1), soon = await s.ask(1), late = await s.ask(1);
+  await s.b.confirm(soon.id); await s.b.confirm(late.id);
+  await s.b.cancel(early.id); assert.equal(s.calls.at(-1)[0], "release"); assert.equal(early.money, "returned");
+  s.pass(76); await s.b.cancel(soon.id); assert.deepEqual(s.calls.at(-1), ["refund", 25000]); // exactly 24 hours
+  s.pass(.01); await s.b.cancel(late.id); assert.deepEqual(s.calls.slice(-2), [["refund", 12500], ["payout", 11250]]);
+  assert.deepEqual([late.status, late.money, late.fee], ["cancelled", "split", 1250]); assert.equal(s.b.seatsLeft("t"), 4);
+  await refused(s.b.cancel(late.id));
+  const left = await s.ask(1); await s.b.confirm(left.id); s.pass(24); await refused(s.b.cancel(left.id)); assert.equal(left.money, "escrow");
+});
+test("a late cancellation whose payout fails doesn't refund the rider twice", async () => {
+  const s = setup(), x = await s.ask(); await s.b.confirm(x.id); s.pass(90); s.down.add("payout"); await s.b.cancel(x.id);
+  assert.equal(x.money, "escrow"); s.down.clear(); await s.b.tidy(); assert.equal(x.money, "split");
+  assert.deepEqual(s.calls.slice(2), [["refund", 25000], ["payout", 22500]]);
+});
+test("a complaint keeps the money in escrow until Shuttlr decides", async () => {
+  const s = setup(), x = await s.ask(2), y = await s.ask(2); await s.b.confirm(x.id); await s.b.confirm(y.id);
+  await refused(s.b.complain(x.id)); s.pass(121.9); await s.b.complain(x.id, "Late"); await s.b.complain(y.id);
+  s.pass(500); await s.b.tidy(); assert.equal(x.money, "escrow"); assert.equal(s.calls.length, 4);
+  await s.b.refund(x.id); await s.b.payShuttle(y.id); assert.deepEqual(s.calls.slice(4), [["refund", 50000], ["payout", 45000]]);
+});
+test("a complaint after 12 hours is too late, and the shuttle is paid once", async () => {
+  const s = setup(), x = await s.ask(); await s.b.confirm(x.id); s.pass(122); await refused(s.b.complain(x.id)); await s.b.tidy();
+  assert.deepEqual([x.money, s.calls.filter(c => c[0] === "payout").length], ["paid out", 1]);
 });

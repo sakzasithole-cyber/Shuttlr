@@ -3,7 +3,7 @@
 The registration site for shuttlr.co.za. It's plain HTML, CSS and JavaScript with no build step.
 
 - `index.html`: riders
-- `operators/`: shuttle operators
+- `operators/`: a short "Drive with us" page, and `operators/register/` with the costs and the form
 - `app/`: the events app. Edit `app/events.json` to add or change events
 - `app/bookings.js`: the booking and payment rules, not connected to a payment company yet
 - `app/demo/`: a click-through of those rules with pretend money

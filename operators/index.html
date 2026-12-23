@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shuttlr for shuttle operators</title>
-<meta name="description" content="Run shuttles in South Africa? Register your company with Shuttlr to list event trips free, set your own prices and pay 10% only on confirmed bookings.">
+<title>Drive with Shuttlr</title>
+<meta name="description" content="Got a shuttle? Drive with Shuttlr and fill your seats when people head to festivals, concerts and matches in South Africa.">
 <link rel="canonical" href="https://shuttlr.co.za/operators/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Shuttlr">
-<meta property="og:title" content="Shuttlr for shuttle operators">
-<meta property="og:description" content="Run shuttles in South Africa? Register your company with Shuttlr to list event trips free, set your own prices and pay 10% only on confirmed bookings.">
+<meta property="og:title" content="Drive with Shuttlr">
+<meta property="og:description" content="Got a shuttle? Drive with Shuttlr and fill your seats when people head to festivals, concerts and matches in South Africa.">
 <meta property="og:url" content="https://shuttlr.co.za/operators/">
 <meta property="og:image" content="https://shuttlr.co.za/assets/share.png">
 <meta property="og:image:width" content="1200">
@@ -21,7 +21,6 @@
 <link rel="stylesheet" href="/assets/site.css">
 <script src="/assets/config.js" defer></script>
 <script src="/assets/site.js" defer></script>
-<script src="/assets/places.js" defer></script>
 <script src="/assets/scene.js" defer></script>
 </head>
 <body>
@@ -30,9 +29,10 @@
   <div class="wrap">
     <a class="brand" href="/">Shuttlr</a>
     <nav aria-label="Main">
-      <a href="/">Riders</a>
-      <a href="/app/">Events</a>
-      <a href="/operators/" aria-current="page">Operators</a>
+      <a href="/"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 13L14 4l10 9v11h-7v-7h-6v7H4z"/></svg>Home</a>
+      <a href="/app/#events"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 7h20v17H4zM4 12h20M9 3v6M19 3v6"/></svg>Events</a>
+      <a href="/app/#rides"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 20V9q0-3 3-3h11q2 0 3 2l3 5 2 1v6z"/><circle cx="9" cy="20" r="3" class="f"/><circle cx="20" cy="20" r="3" class="f"/></svg>My rides</a>
+      <a href="/app/#play"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8 4l15 10L8 24z"/></svg>Play</a>
     </nav>
   </div>
 </header>
@@ -40,8 +40,8 @@
 <section class="hero">
   <div class="wrap">
     <div>
-      <h1>Fill your shuttles on event days.</h1>
-      <p class="lead">Shuttlr will put your trips in front of people heading to festivals, concerts and matches. You set the price, the route and the times.</p>
+      <h1>Drive with us.</h1>
+      <p class="lead">Got a shuttle? Fill it with people heading to festivals, concerts and matches.</p>
       <svg class="van" viewBox="0 -170 760 490" role="img" aria-label="A shuttle van with a destination board, arriving at a festival with tents, a stage and floodlights">
         <rect class="sky" y="-170" width="760" height="490" rx="8" fill="#3b4d8c"/>
         <g class="stars" fill="#fff"><circle cx="40" cy="-130" r="3"/><circle cx="210" cy="-145" r="2.5"/><circle cx="330" cy="-125" r="3"/><circle cx="600" cy="-145" r="3"/><circle cx="742" cy="-40" r="2.5"/><circle cx="34" cy="-20" r="2.5"/></g>
@@ -99,59 +99,16 @@
       </svg>
       <div class="controls" hidden><button type="button" data-do="hoot">Hoot</button><button type="button" data-do="night" aria-pressed="false">Night</button></div>
     </div>
-    <div class="panel" id="register">
-      <div data-form>
-        <h2>Register your company</h2>
-        <p class="note">This takes about two minutes. You don't need to send any documents yet.</p>
-        <form data-type="operator" novalidate>
-          <div class="field"><label for="company">Company name</label><input id="company" name="company" autocomplete="organization" maxlength="150" required></div>
-          <div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" maxlength="100" required></div>
-          <div class="field"><label for="mobile">WhatsApp number</label><input id="mobile" name="mobile" type="tel" autocomplete="tel" maxlength="25" required></div>
-          <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" maxlength="200" required></div>
-          <div class="field"><label for="from">Where are you based?</label><input id="from" name="from" placeholder="Suburb or town" autocomplete="address-level2" maxlength="100" required></div>
-          <div class="pair">
-            <div class="field"><label for="vehicles">Number of vehicles</label><input id="vehicles" name="vehicles" type="number" inputmode="numeric" min="1" max="500" required></div>
-            <div class="field"><label for="seats">Total passenger seats</label><input id="seats" name="seats" type="number" inputmode="numeric" min="1" max="20000" required></div>
-          </div>
-          <div class="field"><label for="licence">Do you have an operating licence?</label><select id="licence" name="licence" data-missing="Please choose one." required><option value="">Choose one</option><option>Yes</option><option>Applied for</option><option>No</option></select></div>
-          <div class="field"><label for="border">Can your vehicles cross into Eswatini, e.g. for Bushfire?</label><select id="border" name="border" data-missing="Please choose one." required><option value="">Choose one</option><option>Yes, we have cross-border permits</option><option>Not yet, but we're interested</option><option>No</option></select></div>
-          <div class="field"><label for="notes">Events or routes you already cover <small>(optional)</small></label><textarea id="notes" name="notes" maxlength="1000"></textarea></div>
-          <div class="trap" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
-          <div class="field"><label class="check" for="consent"><input type="checkbox" id="consent" name="consent" required><span>Shuttlr may contact me by email, phone or WhatsApp about listing my shuttles. I can opt out at any time. See our <a href="/privacy/">privacy notice</a>.</span></label></div>
-          <p class="status" role="alert"></p>
-          <noscript><p class="status">This form needs JavaScript. Please switch it on to register.</p></noscript>
-          <button class="btn" type="submit">Register company</button>
-        </form>
-      </div>
-      <div class="done" id="done" tabindex="-1" hidden>
-        <h2>Your company is registered</h2>
-        <p>We've saved your details and will contact you about the next step. It helps to have your company registration, operating licence, driver permits and roadworthy certificates ready.</p>
-        <a class="btn" href="/">Back to Shuttlr</a>
-      </div>
+    <div class="panel">
+      <h2>How it works</h2>
+      <ol class="how">
+        <li><b>1</b><div><h3>List your trip</h3><p>You choose the event, the times and the price.</p></div></li>
+        <li><b>2</b><div><h3>Confirm your riders</h3><p>Say yes or no to each request.</p></div></li>
+        <li><b>3</b><div><h3>Drive and get paid</h3><p>Riders pay up front, so there's no cash to chase.</p></div></li>
+      </ol>
+      <a class="btn wide" href="/operators/register/">Register your company</a>
+      <p class="note after">Costs and requirements are on the next page.</p>
     </div>
-  </div>
-</section>
-
-<section class="plain">
-  <div class="wrap split">
-    <div><h2>What it costs</h2><p>Registering and listing are free, with no monthly fee.</p></div>
-    <ul class="rows">
-      <li><h3>10% of each confirmed booking</h3><p>On a R250 seat, Shuttlr keeps R25 and you earn R225. If nobody books, you pay nothing.</p></li>
-      <li><h3>You set your prices</h3><p>Riders will compare operators on the same event by price, pick-up point and rating.</p></li>
-      <li><h3>You have 12 hours to confirm</h3><p>Riders pay when they request a seat. If you reject it or don't answer in time, their charge is released and the seat opens up again.</p></li>
-      <li><h3>You're paid after the ride</h3><p>Once you confirm, the payment is held in escrow. It's released to you when the ride is done.</p></li>
-    </ul>
-  </div>
-</section>
-
-<section class="plain">
-  <div class="wrap split">
-    <div><h2>What we'll check</h2><p>We'll ask for these after you register and before your first trip is listed.</p></div>
-    <ul class="rows">
-      <li><h3>Your company</h3><p>CIPC registration, the owner's ID and your operating licence.</p></li>
-      <li><h3>Your drivers</h3><p>A photo and a valid professional driving permit for each one.</p></li>
-      <li><h3>Your vehicles</h3><p>Number plate, make and a current roadworthy certificate for each one. Trips to Bushfire also need cross-border permits.</p></li>
-    </ul>
   </div>
 </section>
 </main>
@@ -160,6 +117,7 @@
     <p>Shuttlr is independent and isn't affiliated with any event organiser.</p>
     <nav aria-label="Footer" data-social>
       <span data-contact></span>
+      <a href="/operators/">Drive with us</a>
       <a href="/privacy/">Privacy</a>
     </nav>
   </div>

@@ -6,8 +6,12 @@
 <meta name="robots" content="noindex">
 <title>Booking demo: Shuttlr</title>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/app/app.css">
 <style>
+  @font-face { font-family: Overpass; src: url(/assets/overpass.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+  :root { --ink: #17191c; --soft: #53575e; --taxi: #ffc629; } * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); font: 400 17px/1.5 Overpass, Arial, sans-serif; } h1, h2, p { margin: 0; line-height: 1.3; } h1 { font-size: 2rem; font-weight: 850; letter-spacing: -.03em; margin: 10px 0 6px; } h2 { font-size: 1.3rem; }
+  .in { width: min(860px, 100% - 36px); margin-inline: auto; } main { padding-bottom: 40px; } header { background: var(--taxi); padding-top: 14px; }
+  .brand { font-weight: 900; font-size: 1.5rem; letter-spacing: -.045em; color: inherit; text-decoration: none; } button { font: 700 1rem Overpass, Arial, sans-serif; color: inherit; cursor: pointer; touch-action: manipulation; }
   .warn { background: var(--ink); color: #fff; padding: 10px 0; font-weight: 650; }
   header { padding-bottom: 22px; } header p { max-width: 36em; }
   .track { position: sticky; top: 0; z-index: 2; background: #fff; padding: 1px 0 10px; }
@@ -48,12 +52,14 @@
   </div>
   <div class="sides">
     <section class="side"><h2>Rider</h2><p>2 seats to MTN Bushfire at R350 each. Total R700.</p>
-      <button type="button" id="request">Pay and request seats</button></section>
+      <button type="button" id="request">Pay and request seats</button><button type="button" class="no" id="early">Cancel in good time</button><button type="button" class="no" id="late">Cancel 12 hours before</button></section>
     <section class="side"><h2>Shuttle</h2><p id="clock"></p>
       <button type="button" id="confirm">Confirm</button><button type="button" class="no" id="decline">Reject</button></section>
   </div>
   <section class="side time"><h2>Skip ahead</h2><p>Real bookings run on real time.</p>
-    <button type="button" id="wait">12 hours pass, no answer</button><button type="button" id="ride">The ride is done</button><button type="button" class="no" id="noride">The shuttle never came</button></section>
+    <button type="button" id="wait">12 hours pass, no answer</button><button type="button" id="ride">Ride done, 12 hours with no complaint</button><button type="button" class="no" id="complain">Ride done, rider complains</button></section>
+  <section class="side time"><h2>Shuttlr</h2><p>If a rider complains, you decide who gets the money.</p>
+    <button type="button" id="back">Refund the rider</button><button type="button" class="no" id="pay">Pay the shuttle</button></section>
   <button type="button" class="again" id="again">Start again</button>
 </main>
 </body>

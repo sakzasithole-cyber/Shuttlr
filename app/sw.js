@@ -1,5 +1,5 @@
 // Always tries the network first, so event dates stay current. The saved copy is for no signal.
-const CACHE = "shuttlr-app-2";
+const CACHE = "shuttlr-app-3";
 const FILES = ["/app/", "/app/app.css", "/app/app.js", "/app/events.json", "/app/manifest.webmanifest", "/assets/config.js", "/assets/site.js", "/assets/places.js", "/assets/game.js", "/assets/overpass.woff2", "/assets/favicon.svg"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(

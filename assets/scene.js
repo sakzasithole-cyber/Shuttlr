@@ -2,8 +2,8 @@
 (() => {
   const van = document.querySelector(".van");
   const form = document.querySelector("form[data-type]");
-  if (!van || !form) return;
-  const event = form.elements.event, people = form.elements.people;
+  if (!van) return;
+  const event = form && form.elements.event, people = form && form.elements.people;
   const heads = van.querySelector(".heads");
   const NS = "http://www.w3.org/2000/svg", SEATS = 15;
   const skin = ["#8d5a3b", "#c68c5f", "#6f432a", "#e0ab82", "#a86f47"];
@@ -120,6 +120,7 @@
       cancelAnimationFrame(wait);
       wait = requestAnimationFrame(() => mark(Math.round(slides.scrollLeft / slides.clientWidth)));
     }, { passive: true });
+    playSlides(document.querySelector(".steps"), () => { if (at < 2) go(at + 1); return at < 2; });
     addEventListener("resize", () => slides.scrollTo({ left: at * slides.clientWidth }));
     // Typing in the form puts the van back to what the rider chose
     [event, people].forEach(f => f.addEventListener("input", () => { setPlace(); seat(people.value); van.classList.remove("night"); }));

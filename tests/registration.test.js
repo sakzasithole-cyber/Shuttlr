@@ -78,7 +78,8 @@ const server = http.createServer((req, res) => {
       "'Observatory, Cape Town", "'place-obs", 3, "'instagram", "", "'ultra", "", "Yes", ""]);
 
     // Operator form, keeping the campaign from the first page
-    await page.goto(base + "/operators/");
+    await page.goto(base + "/operators/"); assert.doesNotMatch(await page.textContent("main"), /10%/);
+    await page.click('[data-do="hoot"]'); await page.click("main .btn"); await page.waitForURL("**/operators/register/"); assert.match(await page.textContent("main"), /10% of each/);
     for (const [k, v] of Object.entries({ company: "Cape Shuttles", name: "Sam", mobile: "+27 82 123 4567", email: "sam@example.com", from: "Paarl", vehicles: "4", seats: "60" })) await page.fill("#" + k, v);
     assert.equal(await page.textContent(".board"), "Cape Shuttles");
     await page.selectOption("#licence", "Yes"); await page.selectOption("#border", "No"); await page.check("#consent"); await send();
@@ -129,6 +130,15 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.evaluate(() => document.activeElement.id), "name");
     assert.equal(await page.inputValue("#people"), "1"); assert.equal(await page.inputValue("#event"), "");
 
+    // Left alone, the slides move by themselves and stop at 3. Touching them stops that.
+    const alone = await browser.newPage(), held = await browser.newPage();
+    const now = p => p.textContent(".dots [aria-current]");
+    await Promise.all([alone.goto(base + "/"), held.goto(base + "/")]);
+    await held.click(".slides"); await alone.waitForTimeout(5200);
+    assert.equal(await now(alone), "2"); assert.equal(await now(held), "1");
+    await alone.waitForTimeout(9300); assert.equal(await now(alone), "3"); assert.equal(await now(held), "1");
+    await alone.close(); await held.close();
+
     // Never hopping ends the game with a score to share
     await page.click("#play"); await page.keyboard.press("Space");
     await page.waitForFunction(() => !document.getElementById("over").hidden, null, { timeout: 60000 });
@@ -149,8 +159,10 @@ const server = http.createServer((req, res) => {
 
     // Pages fit a small phone and every internal link resolves
     await page.setViewportSize({ width: 360, height: 740 });
-    for (const p of ["/", "/operators/", "/privacy/"]) {
+    for (const p of ["/", "/operators/", "/operators/register/", "/privacy/"]) {
       await page.goto(base + p);
+      assert.deepEqual(await page.$$eval(".top nav a", a => a.map(x => x.textContent)), ["Home", "Events", "My rides", "Play"]);
+      assert.ok(await page.evaluate(() => { const n = document.querySelector(".top nav").getBoundingClientRect(); return Math.round(n.bottom) === innerHeight; }), p + " menu isn't at the bottom");
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), p + " scrolls sideways");
       for (const href of await page.$$eval('a[href^="/"], link[href^="/"]', a => a.map(x => x.getAttribute("href"))))
         assert.equal((await page.request.get(base + href)).status(), 200, href);

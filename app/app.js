@@ -173,6 +173,8 @@
   next.addEventListener("click", () => { if (at < 2) go(at + 1); else location.hash = "events"; });
   slides.addEventListener("scroll", () => { if (slides.clientWidth && Date.now() - moving > 600) mark(Math.round(slides.scrollLeft / slides.clientWidth)); }, { passive: true });
 
+  playSlides(document.querySelector(".steps"), () => { if (at < 2) go(at + 1); return at < 2; });
+
   /* Requesting a ride */
   const trip = () => {
     dress(f.event.value, f.people.value);

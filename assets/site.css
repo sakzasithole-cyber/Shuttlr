@@ -26,6 +26,7 @@ a { color: inherit; text-underline-offset: 3px; }
 .top nav { display: flex; gap: 24px; font-weight: 650; }
 .top nav a { text-decoration: none; padding: 8px 0; border-bottom: 3px solid transparent; }
 .top nav a:hover, .top nav a[aria-current] { border-color: var(--ink); }
+.top nav svg { display: none; }
 
 /* Hero */
 .hero { background: var(--taxi); padding: 36px 0 64px; }
@@ -86,10 +87,6 @@ dt { font-size: .9rem; color: var(--soft); line-height: 1.3; } dd { font-weight:
 details { border-top: 1px solid var(--line); } details:last-child { border-bottom: 1px solid var(--line); }
 summary { font-weight: 700; padding: 17px 0; cursor: pointer; }
 details p { padding: 0 0 20px 18px; color: var(--soft); max-width: 42em; }
-.band { background: var(--ink); color: #fff; padding: 56px 0; }
-.band .wrap { display: flex; justify-content: space-between; align-items: center; gap: 28px; flex-wrap: wrap; }
-.band p { margin-top: 8px; color: #d3d5d8; max-width: 38em; }
-.band .btn { background: var(--taxi); color: var(--ink); } .band .btn:hover { background: #ffd563; }
 footer { padding: 36px 0 48px; font-size: .95rem; color: var(--soft); }
 footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px 40px; }
 footer nav { display: flex; flex-wrap: wrap; gap: 8px 22px; }
@@ -106,11 +103,25 @@ footer span:empty { display: none; }
 }
 @media (max-width: 560px) {
   .panel { padding: 22px 18px; }
-  .top nav { gap: 16px; font-size: .95rem; }
   .ticket { grid-template-columns: 1fr; } .ticket .stub { border-left: 0; border-top: 2px dashed var(--ink); }
   .event { grid-template-columns: 1fr; } .event button { justify-self: start; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* On phones the menu sits at the bottom, the same as in the app */
+@media (max-width: 900px) {
+  body { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+  .top nav { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; background: #fff; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  .top nav a { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 64px; padding: 0; border: 0; font-size: .84rem; line-height: 1.4; font-weight: 600; color: var(--soft); }
+  .top nav svg { display: block; width: 27px; height: 27px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; } .top nav .f { fill: #fff; }
+  .top nav [aria-current] { color: var(--ink); font-weight: 800; } .top nav [aria-current] svg { fill: var(--taxi); }
+}
+
+/* Drive with us */
+.how { list-style: none; padding: 0; margin: 14px 0 22px; } .how li { display: grid; grid-template-columns: 42px 1fr; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); } .how li:first-child { border: 0; }
+.how b { font-size: 2.6rem; font-weight: 900; line-height: 1.1; } .how p { color: var(--soft); }
+.btn.wide { display: block; } .panel .after { margin: 12px 0 0; text-align: center; }
+.back { margin-bottom: 12px; } .costs { margin: 32px 0 6px; } .hero .rows { margin-top: 18px; } .hero .rows > li { border-color: var(--ink); padding: 14px 0; } .hero .rows p { color: var(--ink); }
 
 /* The van scene */
 .sky, .stars, .beam, .place { opacity: 0; } .place { visibility: hidden; }

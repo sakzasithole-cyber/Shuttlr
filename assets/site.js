@@ -2,6 +2,22 @@
   const cfg = window.SHUTTLR || {};
   document.addEventListener("touchstart", () => {}, { passive: true }); // iPhones need this to show presses
 
+  /* Slides move along by themselves once, until someone takes over. `next` returns false at the end. */
+  window.playSlides = (box, next) => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let timer;
+    const seen = new IntersectionObserver(([e]) => {
+      clearInterval(timer);
+      if (e.isIntersecting) timer = setInterval(() => { if (!document.hidden && !next()) stop(); }, 4500);
+    }, { threshold: .8 });
+    const stop = () => { clearInterval(timer); seen.disconnect(); };
+    ["pointerdown", "keydown", "focusin"].forEach(t => box.addEventListener(t, stop));
+    box.addEventListener("wheel", e => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) stop(); }, { passive: true });
+    document.addEventListener("focusin", e => { if (e.target.matches("input, select, textarea")) stop(); });
+    document.addEventListener("input", stop);
+    seen.observe(box);
+  };
+
   /* Contact details, shown only once they are filled in */
   document.querySelectorAll("[data-contact]").forEach(el => {
     if (!cfg.contactEmail) return;
