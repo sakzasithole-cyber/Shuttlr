@@ -23,6 +23,18 @@ Until this is done, the forms tell people registration isn't open and save nothi
 
 Google emails you each time an operator registers. If you change `Code.gs` later, use **Deploy > Manage deployments > Edit > New version** so the URL stays the same.
 
+## Turn on place suggestions
+
+This is optional. Google suggests suburbs and towns as people type. Without a key the field is a plain text box.
+
+1. In [Google Cloud](https://console.cloud.google.com/), create a project and link a billing account. Google gives 10,000 free lookups a month (December 2026) and charges after that.
+2. Under **APIs & Services > Library**, enable **Places API (New)**.
+3. Under **Credentials**, create an API key and restrict it before using it:
+   - Application restrictions: **Websites**, adding `https://shuttlr.co.za/*`
+   - API restrictions: **Places API (New)** only
+4. Under the API's **Quotas**, set a daily limit of about 300 requests to stay inside the free amount. Set a budget alert too.
+5. Paste the key into `googleMapsKey` in `assets/config.js`.
+
 ## Links for ads and posts
 
 Add tags to a link and the sheet records where each person came from:

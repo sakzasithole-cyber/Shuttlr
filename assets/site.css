@@ -154,3 +154,12 @@ canvas { display: block; width: 100%; height: 320px; border: 3px solid var(--ink
 .over div { display: flex; flex-wrap: wrap; gap: 10px; }
 .over .btn { padding: 11px 16px; min-height: 46px; font-size: 1rem; } .btn[hidden] { display: none; }
 .btn.light { background: var(--taxi); color: var(--ink); } .btn.light:hover { background: #f0b400; }
+
+/* Place suggestions */
+.has-places { position: relative; }
+.places { position: absolute; z-index: 5; left: 0; top: 100%; width: max(100%, 280px); max-width: calc(100vw - 76px); background: #fff; border: 2px solid var(--ink); border-radius: 4px; }
+.places[hidden] { display: none; }
+.places ul { list-style: none; padding: 0; }
+.places li { padding: 11px 12px; line-height: 1.3; cursor: pointer; border-bottom: 1px solid var(--line); }
+.places li:hover, .places li[aria-selected=true] { background: var(--taxi); }
+.places p { padding: 7px 12px 5px; font: 400 13px/1.3 Roboto, Arial, sans-serif; color: #5e5e5e; }

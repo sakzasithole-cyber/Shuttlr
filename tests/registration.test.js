@@ -20,7 +20,7 @@ const gs = vm.createContext({ console,
 vm.runInContext(fs.readFileSync(path.join(root, "registrations/Code.gs"), "utf8"), gs);
 gs.setup();
 
-let endpoint = "/exec", broken = false;
+let endpoint = "/exec", broken = false, mapsKey = "test", lookups = 0, mapsDown = false;
 const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png" };
 const server = http.createServer((req, res) => {
   const url = req.url.split("?")[0];
@@ -28,7 +28,7 @@ const server = http.createServer((req, res) => {
     let body = ""; req.on("data", d => body += d);
     return req.on("end", () => broken ? res.writeHead(500).end("<html>error") : res.end(gs.doPost({ postData: { contents: body } })));
   }
-  if (url === "/assets/config.js") return res.end(`window.SHUTTLR={endpoint:"${endpoint}",contactEmail:"",social:{}}`);
+  if (url === "/assets/config.js") return res.end(`window.SHUTTLR={endpoint:"${endpoint}",googleMapsKey:"${mapsKey}",contactEmail:"",social:{}}`);
   const file = path.join(root, url.endsWith("/") ? url + "index.html" : url);
   if (!fs.existsSync(file)) return res.writeHead(404).end();
   res.setHeader("content-type", types[path.extname(file)] || "text/plain"); res.end(fs.readFileSync(file));
@@ -40,6 +40,10 @@ const server = http.createServer((req, res) => {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
+    await page.route("https://places.googleapis.com/**", r => {
+      lookups++;
+      return mapsDown ? r.fulfill({ status: 403, body: "{}" }) : r.fulfill({ json: { suggestions: [{ placePrediction: { placeId: "place-obs", text: { text: "Observatory, Cape Town" } } }] } });
+    });
     const errors = []; page.on("pageerror", e => errors.push(e.message));
     const send = () => page.click("button[type=submit]");
     const status = t => page.waitForFunction(t => document.querySelector(".status").textContent.includes(t), t);
@@ -53,7 +57,13 @@ const server = http.createServer((req, res) => {
     await page.click('[data-event="Ultra Cape Town"]');
     assert.equal(await page.textContent(".board"), "Ultra Cape Town");
     await page.fill("#name", '=IMPORTXML("http://x")'); await page.fill("#email", "thandi@example");
-    await page.fill("#mobile", "12345"); await page.fill("#from", "Observatory"); await page.fill("#people", "3");
+    await page.fill("#mobile", "12345"); 
+    await page.locator("#from").pressSequentially("Observ");
+    await page.waitForSelector("#places li");
+    assert.equal(await page.textContent(".places p"), "Google Maps");
+    await page.keyboard.press("ArrowDown"); await page.keyboard.press("Enter");
+    assert.equal(await page.inputValue("#from"), "Observatory, Cape Town");
+    await page.fill("#people", "3");
     await page.check("#consent"); await send();
     assert.equal(await page.locator("[aria-invalid=true]").count(), 2);
     assert.equal(tabs.Riders.rows.length, 1);
@@ -65,7 +75,7 @@ const server = http.createServer((req, res) => {
     broken = false; await send(); await page.waitForSelector("#done:visible");
     const row = tabs.Riders.rows[1];
     assert.deepEqual(Array.from(row.slice(1)), ['\'=IMPORTXML("http://x")', "'thandi@example.com", "'+27821234567", "'Ultra Cape Town",
-      "'Observatory", 3, "'instagram", "", "'ultra", "", "Yes", ""]);
+      "'Observatory, Cape Town", "'place-obs", 3, "'instagram", "", "'ultra", "", "Yes", ""]);
 
     // Operator form, keeping the campaign from the first page
     await page.goto(base + "/operators/");
@@ -74,7 +84,7 @@ const server = http.createServer((req, res) => {
     await page.selectOption("#licence", "Yes"); await page.selectOption("#border", "No"); await page.check("#consent"); await send();
     await page.waitForSelector("#done:visible");
     assert.equal(tabs.Operators.rows[1][1], "'Cape Shuttles");
-    assert.equal(tabs.Operators.rows[1][11], "'instagram");
+    assert.equal(tabs.Operators.rows[1][12], "'instagram");
     assert.equal(mail.length, 1);
 
     // Server-side rules
@@ -113,6 +123,17 @@ const server = http.createServer((req, res) => {
     assert.match(await page.textContent("#result"), /You picked up \d+ friend/);
     assert.match(await page.textContent("#score"), /0 tyres left/);
     assert.match(await page.getAttribute("#dare", "href"), /^https:\/\/wa\.me\//);
+
+    // Changing the text drops the old place, one refusal stops lookups, and no key means none at all
+    await page.goto(base + "/");
+    await page.locator("#from").pressSequentially("Obser"); await page.click("#places li");
+    assert.equal(await page.inputValue("[name=placeId]"), "place-obs");
+    mapsDown = true; await page.locator("#from").pressSequentially("vx"); await page.waitForTimeout(600);
+    assert.equal(await page.inputValue("[name=placeId]"), "");
+    const before = lookups; await page.fill("#from", "Paarl"); await page.waitForTimeout(500);
+    assert.equal(lookups, before); assert.equal(await page.isVisible(".places"), false);
+    mapsKey = ""; await page.goto(base + "/"); await page.fill("#from", "Paarl"); await page.waitForTimeout(500);
+    assert.equal(lookups, before);
 
     // Pages fit a small phone and every internal link resolves
     await page.setViewportSize({ width: 360, height: 740 });

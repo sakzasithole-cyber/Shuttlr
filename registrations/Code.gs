@@ -3,8 +3,8 @@
  * Setup steps are in README.md.
  */
 var COLUMNS = {
-  rider: ['name', 'email', 'mobile', 'event', 'from', 'people'],
-  operator: ['company', 'name', 'mobile', 'email', 'from', 'vehicles', 'seats', 'licence', 'border', 'notes']
+  rider: ['name', 'email', 'mobile', 'event', 'from', 'placeId', 'people'],
+  operator: ['company', 'name', 'mobile', 'email', 'from', 'placeId', 'vehicles', 'seats', 'licence', 'border', 'notes']
 };
 var REQUIRED = {
   rider: ['name', 'email', 'event', 'from', 'people'],
