@@ -63,15 +63,15 @@ test("cancelling: free before the shuttle confirms or 24 hours ahead, half after
   await s.b.confirm(soon.id); await s.b.confirm(late.id);
   await s.b.cancel(early.id); assert.equal(s.calls.at(-1)[0], "release"); assert.equal(early.money, "returned");
   s.pass(76); await s.b.cancel(soon.id); assert.deepEqual(s.calls.at(-1), ["refund", 25000]); // exactly 24 hours
-  s.pass(.01); await s.b.cancel(late.id); assert.deepEqual(s.calls.slice(-2), [["refund", 12500], ["payout", 11250]]);
-  assert.deepEqual([late.status, late.money, late.fee], ["cancelled", "split", 1250]); assert.equal(s.b.seatsLeft("t"), 4);
+  s.pass(.01); await s.b.cancel(late.id); assert.deepEqual(s.calls.slice(-2), [["refund", 12500], ["payout", 12125]]);
+  assert.deepEqual([late.status, late.money, late.fee], ["cancelled", "split", 375]); assert.equal(s.b.seatsLeft("t"), 4);
   await refused(s.b.cancel(late.id));
   const left = await s.ask(1); await s.b.confirm(left.id); s.pass(24); await refused(s.b.cancel(left.id)); assert.equal(left.money, "escrow");
 });
 test("a late cancellation whose payout fails doesn't refund the rider twice", async () => {
   const s = setup(), x = await s.ask(); await s.b.confirm(x.id); s.pass(90); s.down.add("payout"); await s.b.cancel(x.id);
   assert.equal(x.money, "escrow"); s.down.clear(); await s.b.tidy(); assert.equal(x.money, "split");
-  assert.deepEqual(s.calls.slice(2), [["refund", 25000], ["payout", 22500]]);
+  assert.deepEqual(s.calls.slice(2), [["refund", 25000], ["payout", 24250]]);
 });
 test("a complaint keeps the money in escrow until Shuttlr decides", async () => {
   const s = setup(), x = await s.ask(2), y = await s.ask(2); await s.b.confirm(x.id); await s.b.confirm(y.id);

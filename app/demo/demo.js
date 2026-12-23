@@ -1,6 +1,6 @@
 // Runs the real booking rules against pretend payments, entirely in this page.
 import { createBookings } from "/app/bookings.js";
-const $ = id => document.getElementById(id), HOUR = 3600e3, rand = c => "R" + c / 100;
+const $ = id => document.getElementById(id), HOUR = 3600e3, rand = c => "R" + (c % 100 ? (c / 100).toFixed(2) : c / 100);
 const ACTS = ["request", "early", "late", "confirm", "decline", "wait", "ride", "complain", "back", "pay"];
 let app, b, time;
 const say = {

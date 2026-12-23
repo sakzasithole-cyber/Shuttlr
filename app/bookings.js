@@ -14,6 +14,7 @@ export const COMPLAIN_MS = 12 * 3600e3;
 export const FREE_CANCEL_MS = 24 * 3600e3;
 export const LATE_PENALTY = 0.50;
 export const COMMISSION = 0.10;
+export const PENALTY_COMMISSION = 0.03;
 const HOLDS_SEATS = ["requested", "confirmed", "disputed", "fulfilled"];
 
 export class BookingError extends Error {}
@@ -83,9 +84,9 @@ export function createBookings({ trips, payments, now = Date.now, bookings = new
     mustBe(b, "confirmed");
     if (now() >= departs) refuse("The shuttle has already left. If something went wrong, tell us instead.");
     if (departs - now() >= FREE_CANCEL_MS) return refundAll(b, "cancelled");
-    // The kept half goes to the shuttle, which lost the seat, less the usual commission
+    // The kept half goes to the shuttle, which lost the seat, less 3% for Shuttlr
     b.penalty = Math.round(b.total * LATE_PENALTY);
-    b.fee = Math.round(b.penalty * COMMISSION); b.payout = b.penalty - b.fee;
+    b.fee = Math.round(b.penalty * PENALTY_COMMISSION); b.payout = b.penalty - b.fee;
     return close(b, "cancelled", "split", { kind: "refund", amount: b.total - b.penalty }, { kind: "payout", amount: b.payout });
   });
 
