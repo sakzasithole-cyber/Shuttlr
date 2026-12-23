@@ -1,0 +1,80 @@
+// The hero van: friends fill the windows, the scene follows the event, and it hoots.
+(() => {
+  const van = document.querySelector(".van");
+  const form = document.querySelector("form[data-type]");
+  if (!van || !form) return;
+  const event = form.elements.event, people = form.elements.people;
+  const heads = van.querySelector(".heads");
+  const NS = "http://www.w3.org/2000/svg", SEATS = 15;
+  const skin = ["#8d5a3b", "#c68c5f", "#6f432a", "#e0ab82", "#a86f47"];
+  const wear = ["#d9442b", "#ffc629", "#ffffff", "#5f9f80", "#6f86d6"];
+
+  const el = (name, attrs, parent) => {
+    const n = document.createElementNS(NS, name);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    parent.append(n);
+    return n;
+  };
+  const seat = count => {
+    const want = Math.max(0, Math.min(SEATS, Math.floor(count) || 0));
+    while (heads.children.length > want) heads.lastChild.remove();
+    for (let i = heads.children.length; i < want; i++) {
+      // Fill from the front, one seat per window at a time
+      const x = 50 + (2 - i % 3) * 122 + 11 + Math.floor(i / 3) * 22;
+      const g = el("g", { class: "head" }, heads);
+      el("path", { d: `M${x - 10} 132v-9q0-10 10-10t10 10v9z`, fill: wear[(i * 2) % 5] , stroke: "#17191c" }, g);
+      el("circle", { cx: x, cy: 101, r: 9, fill: skin[i % 5], stroke: "#17191c" }, g);
+      if ((i + Math.floor(i / 3)) % 3 === 0) el("path", { d: `M${x - 10} 98q0-11 10-11t10 11h6v3h-26z`, fill: wear[(i + 1) % 5] }, g); // cap
+      else el("path", { d: `M${x - 9} 99q-2-${i % 2 ? 18 : 13} 9-${i % 2 ? 18 : 13}t9 ${i % 2 ? 18 : 13}q-9-7-18 0z`, fill: "#33241b" }, g); // hair
+    }
+  };
+
+  const places = [
+    [/bush\s*fire/i, "bushfire"], [/ultra|electronic|edm|techno|house/i, "ultra"], [/jazz/i, "jazz"],
+    [/derby|match|rugby|soccer|football|cricket|bok|chiefs|pirates|bafana|proteas/i, "match"]
+  ];
+  const setPlace = () => {
+    const found = places.find(([re]) => re.test(event.value));
+    const place = found ? found[1] : "festival";
+    if ((van.dataset.place || "festival") === place) return;
+    van.dataset.place = place;
+    van.classList.remove("popped"); van.getBoundingClientRect(); van.classList.add("popped");
+  };
+
+  let audio;
+  const hoot = () => {
+    van.classList.remove("hop"); van.getBoundingClientRect(); van.classList.add("hop");
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    audio = audio || new Ctx();
+    audio.resume();
+    // Two quick taps of a two-note horn
+    [0, .17].forEach((at, i) => [415, 523].forEach(hz => {
+      const osc = audio.createOscillator(), vol = audio.createGain(), t = audio.currentTime + at, end = t + (i ? .26 : .1);
+      osc.type = "sawtooth"; osc.frequency.value = hz;
+      vol.gain.setValueAtTime(0, t); vol.gain.linearRampToValueAtTime(.05, t + .01);
+      vol.gain.setValueAtTime(.05, end); vol.gain.linearRampToValueAtTime(0, end + .03);
+      osc.connect(vol).connect(audio.destination); osc.start(t); osc.stop(end + .05);
+    }));
+  };
+
+  const controls = document.querySelector(".controls");
+  controls.hidden = false;
+  controls.addEventListener("click", e => {
+    const act = e.target.dataset.do;
+    if (act === "hoot") hoot();
+    if (act === "night") e.target.setAttribute("aria-pressed", van.classList.toggle("night"));
+    if (act === "friend") {
+      people.value = Math.min(+people.max, (parseInt(people.value, 10) || 0) + 1);
+      seat(people.value);
+    }
+  });
+  van.querySelector(".ride").addEventListener("click", hoot);
+
+  if (event) {
+    event.addEventListener("input", setPlace);
+    document.querySelectorAll("[data-event]").forEach(b => b.addEventListener("click", setPlace));
+    people.addEventListener("input", () => seat(people.value));
+    setPlace(); seat(people.value);
+  } else seat(SEATS); // operators see a full van
+})();

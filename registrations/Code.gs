@@ -4,11 +4,11 @@
  */
 var COLUMNS = {
   rider: ['name', 'email', 'mobile', 'event', 'from', 'people'],
-  operator: ['company', 'name', 'mobile', 'email', 'from', 'vehicles', 'seats', 'licence', 'notes']
+  operator: ['company', 'name', 'mobile', 'email', 'from', 'vehicles', 'seats', 'licence', 'border', 'notes']
 };
 var REQUIRED = {
   rider: ['name', 'email', 'event', 'from', 'people'],
-  operator: ['company', 'name', 'mobile', 'email', 'from', 'vehicles', 'seats', 'licence']
+  operator: ['company', 'name', 'mobile', 'email', 'from', 'vehicles', 'seats', 'licence', 'border']
 };
 var TRACKING = ['source', 'medium', 'campaign', 'referrer'];
 var TABS = { rider: 'Riders', operator: 'Operators' };

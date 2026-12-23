@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shuttlr: shared shuttles to South African events</title>
-<meta name="description" content="Shared shuttles to festivals, concerts and matches in South Africa. Register, tell us where you want to go, and hear first when bookings open.">
+<title>Shuttlr: shared shuttles to festivals, concerts and matches</title>
+<meta name="description" content="Shared shuttles to festivals, concerts and matches in South Africa, and to Bushfire in Eswatini. Register, tell us where you want to go, and hear first when bookings open.">
 <link rel="canonical" href="https://shuttlr.co.za/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Shuttlr">
-<meta property="og:title" content="Shuttlr: shared shuttles to South African events">
-<meta property="og:description" content="Shared shuttles to festivals, concerts and matches in South Africa. Register, tell us where you want to go, and hear first when bookings open.">
+<meta property="og:title" content="Shuttlr: shared shuttles to festivals, concerts and matches">
+<meta property="og:description" content="Shared shuttles to festivals, concerts and matches in South Africa, and to Bushfire in Eswatini. Register, tell us where you want to go, and hear first when bookings open.">
 <meta property="og:url" content="https://shuttlr.co.za/">
 <meta property="og:image" content="https://shuttlr.co.za/assets/share.png">
 <meta property="og:image:width" content="1200">
@@ -21,6 +21,8 @@
 <link rel="stylesheet" href="/assets/site.css">
 <script src="/assets/config.js" defer></script>
 <script src="/assets/site.js" defer></script>
+<script src="/assets/scene.js" defer></script>
+<script src="/assets/game.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -39,19 +41,62 @@
     <div>
       <h1>Leave the car at home. Share a shuttle to the event.</h1>
       <p class="lead">Shuttlr will let you compare vetted shuttle operators going to festivals, concerts and matches, then book a seat there and back.</p>
-      <svg class="van" viewBox="0 0 760 312" role="img" aria-label="A white shuttle van with a destination board on its side">
+      <svg class="van" viewBox="0 -170 760 490" role="img" aria-label="A shuttle van with a destination board, arriving at a festival with tents, a stage and floodlights">
+        <rect class="sky" y="-170" width="760" height="490" rx="8" fill="#3b4d8c"/>
+        <g class="stars" fill="#fff"><circle cx="40" cy="-130" r="3"/><circle cx="210" cy="-145" r="2.5"/><circle cx="330" cy="-125" r="3"/><circle cx="600" cy="-145" r="3"/><circle cx="742" cy="-40" r="2.5"/><circle cx="34" cy="-20" r="2.5"/></g>
+        <path class="hill" d="M0 304q20-200 190-194t190 10 200 0q160 0 180 184z" fill="#f5b50f"/>
+        <path class="beam" d="M650-90L560 120h220L730-90z" fill="#ffe9a8" opacity=".35"/>
+        <g class="place" data-place="festival">
+            <path d="M40 100l4-68 76-82 76 82 4 68zM196 110l16-52 54-60 54 60 16 52z" fill="#fff" stroke="#17191c" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M120-50L82 32l-8 78h92l-8-78zM266-2l-26 60-6 52h64l-6-52z" fill="#d9442b" stroke="#17191c" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M120-50v-46l40 14-40 14M266-2v-40l34 12-34 12" fill="#17191c" stroke="#17191c" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M372 110V-70h210v180" fill="none" stroke="#17191c" stroke-width="9"/>
+            <path d="M360-70h234l-26-34H386z" fill="#17191c"/>
+            <path d="M400-66h22v26h-22zm44 0h22v26h-22zm44 0h22v26h-22zm44 0h22v26h-22z" fill="#d9442b" stroke="#17191c" stroke-width="3"/>
+        </g>
+        <g class="place" data-place="bushfire">
+            <path d="M40 100l4-68 76-82 76 82 4 68zM196 110l16-52 54-60 54 60 16 52z" fill="#fff" stroke="#17191c" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M120-50L82 32l-8 78h92l-8-78zM266-2l-26 60-6 52h64l-6-52z" fill="#d9442b" stroke="#17191c" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M120-50v-46l40 14-40 14M266-2v-40l34 12-34 12" fill="#17191c" stroke="#17191c" stroke-width="4" stroke-linejoin="round"/>
+            <g stroke="#17191c" stroke-width="4" stroke-linejoin="round">
+              <path class="flame" d="M392 50q-34-62 14-104 2 26 16 32-8-66 46-112-4 52 36 82 12-14 10-34 48 60 14 136z" fill="#d9442b"/>
+              <path class="flame two" d="M424 50q-16-42 18-70 4 20 14 24 0-34 24-54 0 34 20 50 14 22-4 50z" fill="#ffc629"/>
+            </g>
+        </g>
+        <g class="place" data-place="ultra">
+            <g class="lasers" stroke="#d9442b" stroke-width="5"><path d="M200-104L70-168M260-104L200-168M390-104L440-168M450-104L580-168"/></g>
+            <path d="M176-104h298V60H176z" fill="#17191c"/><rect class="bar" x="212" y="-66" width="20" height="90" fill="#ffc629"/><rect class="bar" x="244" y="-66" width="20" height="90" fill="#d9442b"/><rect class="bar" x="276" y="-66" width="20" height="90" fill="#fff"/><rect class="bar" x="308" y="-66" width="20" height="90" fill="#ffc629"/><rect class="bar" x="340" y="-66" width="20" height="90" fill="#d9442b"/><rect class="bar" x="372" y="-66" width="20" height="90" fill="#fff"/><rect class="bar" x="404" y="-66" width="20" height="90" fill="#ffc629"/>
+            <g fill="#fff" stroke="#17191c" stroke-width="4"><path d="M96-60h64V60H96zM490-60h64V60h-64z"/><circle cx="128" cy="-30" r="18"/><circle cx="128" cy="14" r="18"/><circle cx="522" cy="-30" r="18"/><circle cx="522" cy="14" r="18"/></g>
+        </g>
+        <g class="place" data-place="jazz">
+            <path d="M40 200L60 20l44-52 34 44 34-88 22-12h266l26 20 34 76 28-34 40 32 60 194z" fill="#3f7a5f" stroke="#17191c" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M176-62q-22-34 16-38 14-24 44-10 22-20 50-4 26-18 52 0 28-16 50 4 34-12 46 12 44 0 40 34-14 26-42 10-22 26-50 6-26 24-54 2-28 22-52-2-28 20-50-2-34 14-50-12z" fill="#fff" stroke="#17191c" stroke-width="4" stroke-linejoin="round"/>
+            <g class="notes" fill="#17191c" stroke="#17191c" stroke-width="6"><path d="M574-62v-60l42-12v60" fill="none"/><ellipse cx="564" cy="-60" rx="10" ry="7"/><ellipse cx="606" cy="-72" rx="10" ry="7"/></g>
+        </g>
+        <g class="place" data-place="match">
+            <path d="M70 90Q60-60 320-70T574 90z" fill="#fff" stroke="#17191c" stroke-width="4"/>
+            <path d="M104 10Q170-46 320-48T540 10v80H104z" fill="#d9442b" stroke="#17191c" stroke-width="4"/>
+            <path d="M150 90V-22m56 112V-38m57 128V-46m57 136V-48m57 138V-46m57 136V-38m57 128V-22" stroke="#17191c" stroke-width="4"/>
+            <g class="notes"><circle cx="614" cy="-34" r="24" fill="#fff" stroke="#17191c" stroke-width="4"/><path d="M614-46l12 9-5 14h-14l-5-14z" fill="#17191c"/></g>
+        </g>
+        <path d="M690 180V-90" stroke="#17191c" stroke-width="8"/>
+        <path d="M650-140h80v50h-80z" fill="#17191c"/>
+        <g fill="#fff"><circle cx="668" cy="-126" r="7"/><circle cx="690" cy="-126" r="7"/><circle cx="712" cy="-126" r="7"/><circle cx="668" cy="-104" r="7"/><circle cx="690" cy="-104" r="7"/><circle cx="712" cy="-104" r="7"/></g>
+        <path d="M0 307h760" stroke="#17191c" stroke-width="7"/>
+        <g class="ride"><g class="body">
         <path d="M22 262V78q0-42 42-42h452q34 0 56 26l58 72 78 20q34 9 34 46v62q0 8-8 8H30q-8 0-8-8z" fill="#fff" stroke="#17191c" stroke-width="5"/>
-        <path d="M50 66h110v66H50zm122 0h110v66H172zm122 0h110v66H294z" fill="#17191c"/>
-        <path d="M428 66h82q18 0 30 14l44 52H428z" fill="#17191c"/>
+        <path class="window" d="M50 66h110v66H50zm122 0h110v66H172zm122 0h110v66H294z" fill="#17191c"/>
+        <g class="heads"></g>
+        <path class="window" d="M428 66h82q18 0 30 14l44 52H428z" fill="#17191c"/>
         <path d="M416 46v212M596 142v60" stroke="#17191c" stroke-width="3" fill="none"/>
         <path d="M430 156h26" stroke="#17191c" stroke-width="6" stroke-linecap="round"/>
         <path d="M707 176h32v24h-20q-12 0-12-12z" fill="#ffc629" stroke="#17191c" stroke-width="3"/>
         <path d="M24 176h12v30H24z" fill="#b3261e"/>
         <rect x="50" y="150" width="354" height="50" rx="4" fill="#17191c"/>
         <text class="board" x="227" y="184" text-anchor="middle">Where to?</text>
-        <g stroke="#17191c" stroke-width="5"><circle cx="138" cy="264" r="42" fill="#17191c"/><circle cx="622" cy="264" r="42" fill="#17191c"/></g>
-        <circle cx="138" cy="264" r="20" fill="#d5d7da"/><circle cx="622" cy="264" r="20" fill="#d5d7da"/>
+        </g><g class="wheel"><circle cx="138" cy="264" r="42" fill="#17191c"/><circle cx="138" cy="264" r="20" fill="#d5d7da"/><path d="M138 247v34M121 264h34" stroke="#17191c" stroke-width="4"/></g><g class="wheel"><circle cx="622" cy="264" r="42" fill="#17191c"/><circle cx="622" cy="264" r="20" fill="#d5d7da"/><path d="M622 247v34M605 264h34" stroke="#17191c" stroke-width="4"/></g></g>
       </svg>
+      <div class="controls" hidden><button type="button" data-do="friend">Add a friend</button><button type="button" data-do="hoot">Hoot</button><button type="button" data-do="night" aria-pressed="false">Night</button></div>
     </div>
     <div class="panel" id="register">
       <div data-form>
@@ -62,7 +107,7 @@
           <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" maxlength="200" required></div>
           <div class="field"><label for="mobile">WhatsApp number <small>(optional)</small></label><input id="mobile" name="mobile" type="tel" autocomplete="tel" maxlength="25"></div>
           <div class="field"><label for="event">Which event do you want to get to?</label><input id="event" name="event" list="events" maxlength="120" autocomplete="off" required></div>
-          <datalist id="events"><option value="Ultra Cape Town"><option value="Ultra Johannesburg"><option value="Cape Town Jazz Festival"><option value="Rocking the Daisies"><option value="Soweto Derby"></datalist>
+          <datalist id="events"><option value="MTN Bushfire"><option value="Ultra Cape Town"><option value="Ultra Johannesburg"><option value="Cape Town Jazz Festival"><option value="Rocking the Daisies"><option value="Soweto Derby"></datalist>
           <div class="pair">
             <div class="field"><label for="from">Leaving from</label><input id="from" name="from" placeholder="Suburb or town" autocomplete="address-level2" maxlength="100" required></div>
             <div class="field"><label for="people">How many of you?</label><input id="people" name="people" type="number" inputmode="numeric" min="1" max="60" value="1" required></div>
@@ -90,10 +135,27 @@
       <p>Pick one of these or type any other event into the form. Requests help us decide which routes to set up first.</p>
     </div>
     <ul class="rows">
+      <li class="event"><div><h3>MTN Bushfire</h3><p>Usually late May, Malkerns, Eswatini. 2027 dates still to be announced. You'll cross a border, so you'll need a valid passport.</p></div><button type="button" data-event="MTN Bushfire">I want a ride</button></li>
       <li class="event"><div><h3>Cape Town International Jazz Festival</h3><p>March 2027, Cape Town</p></div><button type="button" data-event="Cape Town Jazz Festival">I want a ride</button></li>
       <li class="event"><div><h3>Ultra Cape Town</h3><p>30 April 2027, The Ostrich</p></div><button type="button" data-event="Ultra Cape Town">I want a ride</button></li>
       <li class="event"><div><h3>Ultra Johannesburg</h3><p>1 May 2027, Expo Centre, Nasrec</p></div><button type="button" data-event="Ultra Johannesburg">I want a ride</button></li>
     </ul>
+  </div>
+</section>
+
+<section class="game" id="game">
+  <div class="wrap">
+    <div class="game-top">
+      <div><h2>Dodge the potholes</h2><p>Hop over potholes and pick up your friends, but don't jump over them. Three flat tyres and you're walking.</p></div>
+      <p class="score" id="score"></p>
+    </div>
+    <div class="road">
+      <canvas id="road" tabindex="0" aria-label="Pothole game. Press space or tap to hop."></canvas>
+      <div class="over" id="over">
+        <p id="result" role="status">Tap the road or press space to hop.</p>
+        <div><button type="button" class="btn" id="play">Drive</button> <a class="btn light" id="dare" target="_blank" rel="noopener" hidden>Challenge a friend</a> <a class="btn light" id="real" href="#register" hidden>Get a real ride</a></div>
+      </div>
+    </div>
   </div>
 </section>
 

@@ -31,7 +31,7 @@ a { color: inherit; text-underline-offset: 3px; }
 .hero { background: var(--taxi); padding: 36px 0 64px; }
 .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 430px; gap: 28px 64px; align-items: start; }
 .hero .lead { font-size: 1.2rem; max-width: 34em; margin-top: 18px; }
-.van { display: block; width: 100%; margin-top: 44px; }
+.van { display: block; width: 100%; margin-top: 28px; }
 .board { font: 750 25px Overpass, Arial, sans-serif; fill: var(--taxi); }
 
 /* Forms */
@@ -111,3 +111,46 @@ footer span:empty { display: none; }
   .event { grid-template-columns: 1fr; } .event button { justify-self: start; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* The van scene */
+.sky, .stars, .beam, .place { opacity: 0; } .place { visibility: hidden; }
+.sky, .stars, .hill { transition: opacity .4s, fill .4s; }
+.van[data-place=festival] [data-place=festival], .van[data-place=bushfire] [data-place=bushfire], .van[data-place=ultra] [data-place=ultra],
+.van[data-place=jazz] [data-place=jazz], .van[data-place=match] [data-place=match] { opacity: 1; visibility: visible; }
+.van:not([data-place]) [data-place=festival] { opacity: 1; visibility: visible; }
+.night .sky, .night .stars { opacity: 1; } .night .beam { opacity: .35; } .night .hill { fill: #2b3868; }
+.night .window { fill: #ffe08a; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; } .controls[hidden] { display: none; }
+.controls button { font: 700 1rem Overpass, Arial, sans-serif; color: var(--ink); background: none; border: 2px solid var(--ink); border-radius: 4px; padding: 9px 16px; min-height: 44px; cursor: pointer; }
+.controls button:hover { background: #ffd970; } .controls [aria-pressed=true], .controls [aria-pressed=true]:hover { background: var(--ink); color: #fff; }
+.van .ride { cursor: pointer; }
+@media (prefers-reduced-motion: no-preference) {
+  .ride { animation: arrive 1.5s cubic-bezier(.2,.7,.3,1) both; }
+  .wheel { transform-box: fill-box; transform-origin: center; animation: roll 1.5s cubic-bezier(.2,.7,.3,1) both; }
+  .hop .body { animation: hop .4s; }
+  .place { transform-box: fill-box; transform-origin: bottom; }
+  .popped .place { animation: pop .45s cubic-bezier(.3,1.5,.5,1); }
+  .head { animation: sit .3s ease-out both; }
+  .flame, .bar { transform-box: fill-box; transform-origin: bottom; animation: beat .5s infinite alternate ease-in-out; }
+  .flame.two, .bar:nth-of-type(3n) { animation-duration: .36s; } .bar:nth-of-type(2n) { animation-duration: .62s; }
+  .notes { animation: bob .8s infinite alternate ease-in-out; }
+}
+@keyframes arrive { from { transform: translateX(-780px); } }
+@keyframes roll { from { transform: rotate(-1060deg); } }
+@keyframes hop { 30% { transform: translateY(-16px); } 65% { transform: translateY(5px); } }
+@keyframes pop { from { transform: scaleY(.3); } }
+@keyframes sit { from { transform: translateY(40px); } }
+@keyframes beat { from { transform: scaleY(.72); } }
+@keyframes bob { to { transform: translateY(-14px); } }
+
+/* Pothole game */
+.game { background: var(--taxi); padding: 64px 0; border-top: 1px solid var(--ink); }
+.game-top { display: flex; justify-content: space-between; align-items: end; gap: 12px 32px; flex-wrap: wrap; }
+.game-top div p { margin-top: 8px; max-width: 36em; } .score { font-weight: 750; min-height: 1.55em; }
+.road { position: relative; margin-top: 22px; }
+canvas { display: block; width: 100%; height: 320px; border: 3px solid var(--ink); border-radius: 6px; touch-action: manipulation; cursor: pointer; }
+.over { position: absolute; left: 24px; top: 24px; right: 24px; max-width: 480px; background: #fff; border: 3px solid var(--ink); border-radius: 6px; padding: 20px; }
+.over[hidden] { display: none; } .over p { font-weight: 700; margin-bottom: 14px; }
+.over div { display: flex; flex-wrap: wrap; gap: 10px; }
+.over .btn { padding: 11px 16px; min-height: 46px; font-size: 1rem; } .btn[hidden] { display: none; }
+.btn.light { background: var(--taxi); color: var(--ink); } .btn.light:hover { background: #f0b400; }

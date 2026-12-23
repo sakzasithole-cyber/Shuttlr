@@ -5,6 +5,8 @@ The registration site for shuttlr.co.za. It's plain HTML, CSS and JavaScript wit
 - `index.html`: riders
 - `operators/`: shuttle operators
 - `privacy/`: privacy notice
+- `assets/scene.js`: the van at the top, which reacts to the event and group size
+- `assets/game.js`: the pothole game. Link straight to it with `/#game`
 - `assets/config.js`: the settings you need to fill in
 - `registrations/Code.gs`: saves registrations to a Google Sheet
 

@@ -48,6 +48,8 @@ const server = http.createServer((req, res) => {
     await page.goto(base + "/?utm_source=instagram&utm_campaign=ultra");
     await send();
     assert.equal(await page.locator("[aria-invalid=true]").count(), 5);
+    await page.click('[data-event="MTN Bushfire"]');
+    assert.equal(await page.inputValue("#event"), "MTN Bushfire");
     await page.click('[data-event="Ultra Cape Town"]');
     assert.equal(await page.textContent(".board"), "Ultra Cape Town");
     await page.fill("#name", '=IMPORTXML("http://x")'); await page.fill("#email", "thandi@example");
@@ -69,10 +71,10 @@ const server = http.createServer((req, res) => {
     await page.goto(base + "/operators/");
     for (const [k, v] of Object.entries({ company: "Cape Shuttles", name: "Sam", mobile: "+27 82 123 4567", email: "sam@example.com", from: "Paarl", vehicles: "4", seats: "60" })) await page.fill("#" + k, v);
     assert.equal(await page.textContent(".board"), "Cape Shuttles");
-    await page.selectOption("#licence", "Yes"); await page.check("#consent"); await send();
+    await page.selectOption("#licence", "Yes"); await page.selectOption("#border", "No"); await page.check("#consent"); await send();
     await page.waitForSelector("#done:visible");
     assert.equal(tabs.Operators.rows[1][1], "'Cape Shuttles");
-    assert.equal(tabs.Operators.rows[1][10], "'instagram");
+    assert.equal(tabs.Operators.rows[1][11], "'instagram");
     assert.equal(mail.length, 1);
 
     // Server-side rules
@@ -91,6 +93,26 @@ const server = http.createServer((req, res) => {
     await page.fill("#name", "B"); await page.fill("#email", "b@example.com"); await page.fill("#from", "Soweto"); await page.check("#consent");
     await send(); await status("nothing was saved");
     assert.equal(await page.isVisible("#done"), false);
+
+    // The van follows the form
+    await page.goto(base + "/");
+    const place = () => page.getAttribute(".van", "data-place"), heads = () => page.locator(".head").count();
+    assert.equal(await heads(), 1);
+    await page.click('[data-do="friend"]'); await page.click('[data-do="friend"]');
+    assert.equal(await page.inputValue("#people"), "3"); assert.equal(await heads(), 3);
+    await page.fill("#people", "60"); assert.equal(await heads(), 15);
+    for (const [name, want] of [["MTN Bushfire", "bushfire"], ["Ultra Cape Town", "ultra"], ["Cape Town Jazz Festival", "jazz"], ["Soweto Derby", "match"], ["Rocking the Daisies", "festival"]]) {
+      await page.fill("#event", name); assert.equal(await place(), want);
+    }
+    await page.click('[data-do="hoot"]'); await page.click('[data-do="night"]');
+    assert.ok(await page.locator(".van.night").count());
+
+    // Never hopping ends the game with a score to share
+    await page.click("#play"); await page.keyboard.press("Space");
+    await page.waitForFunction(() => !document.getElementById("over").hidden, null, { timeout: 60000 });
+    assert.match(await page.textContent("#result"), /You picked up \d+ friend/);
+    assert.match(await page.textContent("#score"), /0 tyres left/);
+    assert.match(await page.getAttribute("#dare", "href"), /^https:\/\/wa\.me\//);
 
     // Pages fit a small phone and every internal link resolves
     await page.setViewportSize({ width: 360, height: 740 });
