@@ -1,1 +1,38 @@
 # Shuttlr
+
+The registration site for shuttlr.co.za. It's plain HTML, CSS and JavaScript with no build step.
+
+- `index.html`: riders
+- `operators/`: shuttle operators
+- `privacy/`: privacy notice
+- `assets/config.js`: the settings you need to fill in
+- `registrations/Code.gs`: saves registrations to a Google Sheet
+
+## Turn on registrations
+
+Until this is done, the forms tell people registration isn't open and save nothing.
+
+1. Create a Google Sheet called "Shuttlr registrations". Keep it private, because it will hold personal information.
+2. In the sheet, open **Extensions > Apps Script**. Replace what's there with `registrations/Code.gs` and save.
+3. Choose `setup` in the toolbar and click **Run**. Approve the permissions. Google may warn that the app isn't verified. It's your own script, so choose **Advanced** and continue. The sheet now has "Riders" and "Operators" tabs.
+4. Click **Deploy > New deployment** and choose **Web app**. Set **Execute as** to *Me* and **Who has access** to *Anyone*, then deploy.
+5. Copy the web app URL (it ends in `/exec`) into `endpoint` in `assets/config.js`. Fill in `contactEmail` and any social links too.
+6. Publish the site, register once on each form, and check that both rows appear in the sheet.
+
+Google emails you each time an operator registers. If you change `Code.gs` later, use **Deploy > Manage deployments > Edit > New version** so the URL stays the same.
+
+## Links for ads and posts
+
+Add tags to a link and the sheet records where each person came from:
+
+    https://shuttlr.co.za/?utm_source=instagram&utm_medium=story&utm_campaign=ultra
+    https://shuttlr.co.za/operators/?utm_source=facebook&utm_campaign=operators
+
+Add `event` to fill in the event for them:
+
+    https://shuttlr.co.za/?event=Ultra%20Cape%20Town&utm_source=instagram
+
+## Run it locally
+
+    python3 -m http.server 8000
+    node tests/registration.test.js   # needs Playwright

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shuttlr for shuttle operators</title>
+<meta name="description" content="Run shuttles in South Africa? Register your company with Shuttlr to list event trips free, set your own prices and pay 10% only on confirmed bookings.">
+<link rel="canonical" href="https://shuttlr.co.za/operators/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Shuttlr">
+<meta property="og:title" content="Shuttlr for shuttle operators">
+<meta property="og:description" content="Run shuttles in South Africa? Register your company with Shuttlr to list event trips free, set your own prices and pay 10% only on confirmed bookings.">
+<meta property="og:url" content="https://shuttlr.co.za/operators/">
+<meta property="og:image" content="https://shuttlr.co.za/assets/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffc629">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/overpass.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/config.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/">Shuttlr</a>
+    <nav aria-label="Main">
+      <a href="/">Riders</a>
+      <a href="/operators/" aria-current="page">Shuttle operators</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Fill your shuttles on event days.</h1>
+      <p class="lead">Shuttlr will put your trips in front of people heading to festivals, concerts and matches. You set the price, the route and the times.</p>
+      <svg class="van" viewBox="0 0 760 312" role="img" aria-label="A white shuttle van with a destination board on its side">
+        <path d="M22 262V78q0-42 42-42h452q34 0 56 26l58 72 78 20q34 9 34 46v62q0 8-8 8H30q-8 0-8-8z" fill="#fff" stroke="#17191c" stroke-width="5"/>
+        <path d="M50 66h110v66H50zm122 0h110v66H172zm122 0h110v66H294z" fill="#17191c"/>
+        <path d="M428 66h82q18 0 30 14l44 52H428z" fill="#17191c"/>
+        <path d="M416 46v212M596 142v60" stroke="#17191c" stroke-width="3" fill="none"/>
+        <path d="M430 156h26" stroke="#17191c" stroke-width="6" stroke-linecap="round"/>
+        <path d="M707 176h32v24h-20q-12 0-12-12z" fill="#ffc629" stroke="#17191c" stroke-width="3"/>
+        <path d="M24 176h12v30H24z" fill="#b3261e"/>
+        <rect x="50" y="150" width="354" height="50" rx="4" fill="#17191c"/>
+        <text class="board" x="227" y="184" text-anchor="middle">Your company here</text>
+        <g stroke="#17191c" stroke-width="5"><circle cx="138" cy="264" r="42" fill="#17191c"/><circle cx="622" cy="264" r="42" fill="#17191c"/></g>
+        <circle cx="138" cy="264" r="20" fill="#d5d7da"/><circle cx="622" cy="264" r="20" fill="#d5d7da"/>
+      </svg>
+    </div>
+    <div class="panel" id="register">
+      <div data-form>
+        <h2>Register your company</h2>
+        <p class="note">This takes about two minutes. You don't need to send any documents yet.</p>
+        <form data-type="operator" novalidate>
+          <div class="field"><label for="company">Company name</label><input id="company" name="company" autocomplete="organization" maxlength="150" required></div>
+          <div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" maxlength="100" required></div>
+          <div class="field"><label for="mobile">WhatsApp number</label><input id="mobile" name="mobile" type="tel" autocomplete="tel" maxlength="25" required></div>
+          <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" maxlength="200" required></div>
+          <div class="field"><label for="from">Where are you based?</label><input id="from" name="from" autocomplete="address-level2" maxlength="100" required></div>
+          <div class="pair">
+            <div class="field"><label for="vehicles">Number of vehicles</label><input id="vehicles" name="vehicles" type="number" inputmode="numeric" min="1" max="500" required></div>
+            <div class="field"><label for="seats">Total passenger seats</label><input id="seats" name="seats" type="number" inputmode="numeric" min="1" max="20000" required></div>
+          </div>
+          <div class="field"><label for="licence">Do you have an operating licence?</label><select id="licence" name="licence" data-missing="Please choose one." required><option value="">Choose one</option><option>Yes</option><option>Applied for</option><option>No</option></select></div>
+          <div class="field"><label for="notes">Events or routes you already cover <small>(optional)</small></label><textarea id="notes" name="notes" maxlength="1000"></textarea></div>
+          <div class="trap" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+          <div class="field"><label class="check" for="consent"><input type="checkbox" id="consent" name="consent" required><span>Shuttlr may contact me by email, phone or WhatsApp about listing my shuttles. I can opt out at any time. See our <a href="/privacy/">privacy notice</a>.</span></label></div>
+          <p class="status" role="alert"></p>
+          <noscript><p class="status">This form needs JavaScript. Please switch it on to register.</p></noscript>
+          <button class="btn" type="submit">Register company</button>
+        </form>
+      </div>
+      <div class="done" id="done" tabindex="-1" hidden>
+        <h2>Your company is registered</h2>
+        <p>We've saved your details and will contact you about the next step. It helps to have your company registration, operating licence, driver permits and roadworthy certificates ready.</p>
+        <a class="btn" href="/">Back to Shuttlr</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="plain">
+  <div class="wrap split">
+    <div><h2>What it costs</h2><p>Registering and listing are free, with no monthly fee.</p></div>
+    <ul class="rows">
+      <li><h3>10% of each confirmed booking</h3><p>On a R250 seat, Shuttlr keeps R25 and you earn R225. If nobody books, you pay nothing.</p></li>
+      <li><h3>You set your prices</h3><p>Riders will compare operators on the same event by price, pick-up point and rating.</p></li>
+      <li><h3>You confirm each booking</h3><p>You'll have 24 hours to accept. The rider's payment is held until you do.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="plain">
+  <div class="wrap split">
+    <div><h2>What we'll check</h2><p>We'll ask for these after you register and before your first trip is listed.</p></div>
+    <ul class="rows">
+      <li><h3>Your company</h3><p>CIPC registration, the owner's ID and your operating licence.</p></li>
+      <li><h3>Your drivers</h3><p>A photo and a valid professional driving permit for each one.</p></li>
+      <li><h3>Your vehicles</h3><p>Number plate, make and a current roadworthy certificate for each one.</p></li>
+    </ul>
+  </div>
+</section>
+</main>
+<footer>
+  <div class="wrap">
+    <p>Shuttlr is independent and isn't affiliated with any event organiser.</p>
+    <nav aria-label="Footer" data-social>
+      <span data-contact></span>
+      <a href="/privacy/">Privacy</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

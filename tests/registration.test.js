@@ -1,0 +1,106 @@
+// Drives the real pages in a browser against the real Code.gs, with Google's services faked.
+// Run: node tests/registration.test.js   (needs Playwright with Chromium)
+const { chromium } = require("playwright");
+const http = require("http"), fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("assert");
+const root = path.join(__dirname, "..");
+
+const tabs = {}, mail = [];
+const sheet = () => { const rows = []; return {
+  rows, getLastRow: () => rows.length, setFrozenRows() {},
+  getRange: (r, c, n) => ({
+    getValues: () => rows.slice(r - 1, r - 1 + n).map(x => [String(x[c - 1]).replace(/^'/, "")]),
+    setValues(v) { rows[r - 1] = v[0]; return { setFontWeight() {} }; }
+  }) }; };
+const gs = vm.createContext({ console,
+  SpreadsheetApp: { flush() {}, getActiveSpreadsheet: () => ({ getSheetByName: n => tabs[n], insertSheet: n => (tabs[n] = sheet()) }) },
+  LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+  MailApp: { getRemainingDailyQuota() {}, sendEmail: (...a) => mail.push(a) },
+  Session: { getEffectiveUser: () => ({ getEmail: () => "owner@example.com" }) },
+  ContentService: { MimeType: { JSON: 1 }, createTextOutput: t => ({ setMimeType: () => t }) } });
+vm.runInContext(fs.readFileSync(path.join(root, "registrations/Code.gs"), "utf8"), gs);
+gs.setup();
+
+let endpoint = "/exec", broken = false;
+const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png" };
+const server = http.createServer((req, res) => {
+  const url = req.url.split("?")[0];
+  if (url === "/exec") {
+    let body = ""; req.on("data", d => body += d);
+    return req.on("end", () => broken ? res.writeHead(500).end("<html>error") : res.end(gs.doPost({ postData: { contents: body } })));
+  }
+  if (url === "/assets/config.js") return res.end(`window.SHUTTLR={endpoint:"${endpoint}",contactEmail:"",social:{}}`);
+  const file = path.join(root, url.endsWith("/") ? url + "index.html" : url);
+  if (!fs.existsSync(file)) return res.writeHead(404).end();
+  res.setHeader("content-type", types[path.extname(file)] || "text/plain"); res.end(fs.readFileSync(file));
+});
+
+(async () => {
+  await new Promise(r => server.listen(0, r));
+  const base = "http://localhost:" + server.address().port;
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const errors = []; page.on("pageerror", e => errors.push(e.message));
+    const send = () => page.click("button[type=submit]");
+    const status = t => page.waitForFunction(t => document.querySelector(".status").textContent.includes(t), t);
+
+    // Bad input is stopped before anything is sent
+    await page.goto(base + "/?utm_source=instagram&utm_campaign=ultra");
+    await send();
+    assert.equal(await page.locator("[aria-invalid=true]").count(), 5);
+    await page.click('[data-event="Ultra Cape Town"]');
+    assert.equal(await page.textContent(".board"), "Ultra Cape Town");
+    await page.fill("#name", '=IMPORTXML("http://x")'); await page.fill("#email", "thandi@example");
+    await page.fill("#mobile", "12345"); await page.fill("#from", "Observatory"); await page.fill("#people", "3");
+    await page.check("#consent"); await send();
+    assert.equal(await page.locator("[aria-invalid=true]").count(), 2);
+    assert.equal(tabs.Riders.rows.length, 1);
+
+    // A server failure is reported and keeps what was typed; retrying works
+    await page.fill("#email", "thandi@example.com"); await page.fill("#mobile", "082 123 4567");
+    broken = true; await send(); await status("couldn't confirm");
+    assert.equal(await page.inputValue("#email"), "thandi@example.com");
+    broken = false; await send(); await page.waitForSelector("#done:visible");
+    const row = tabs.Riders.rows[1];
+    assert.deepEqual(Array.from(row.slice(1)), ['\'=IMPORTXML("http://x")', "'thandi@example.com", "'+27821234567", "'Ultra Cape Town",
+      "'Observatory", 3, "'instagram", "", "'ultra", "", "Yes", ""]);
+
+    // Operator form, keeping the campaign from the first page
+    await page.goto(base + "/operators/");
+    for (const [k, v] of Object.entries({ company: "Cape Shuttles", name: "Sam", mobile: "+27 82 123 4567", email: "sam@example.com", from: "Paarl", vehicles: "4", seats: "60" })) await page.fill("#" + k, v);
+    assert.equal(await page.textContent(".board"), "Cape Shuttles");
+    await page.selectOption("#licence", "Yes"); await page.check("#consent"); await send();
+    await page.waitForSelector("#done:visible");
+    assert.equal(tabs.Operators.rows[1][1], "'Cape Shuttles");
+    assert.equal(tabs.Operators.rows[1][10], "'instagram");
+    assert.equal(mail.length, 1);
+
+    // Server-side rules
+    const post = d => JSON.parse(gs.doPost({ postData: { contents: JSON.stringify(d) } }));
+    const rider = { type: "rider", name: "A", email: "THANDI@example.com", event: "E", from: "F", people: "1", consent: true };
+    assert.equal(post({ ...rider, consent: false }).ok, false);
+    assert.equal(post({ ...rider, type: "constructor" }).ok, false);
+    assert.equal(post({ ...rider, website: "spam" }).ok, true);
+    assert.equal(tabs.Riders.rows.length, 2);
+    post(rider); assert.equal(tabs.Riders.rows[2].at(-1), "Yes");
+
+    // Without an endpoint the form must never claim success
+    endpoint = "";
+    await page.goto(base + "/?event=Soweto%20Derby");
+    assert.equal(await page.inputValue("#event"), "Soweto Derby");
+    await page.fill("#name", "B"); await page.fill("#email", "b@example.com"); await page.fill("#from", "Soweto"); await page.check("#consent");
+    await send(); await status("nothing was saved");
+    assert.equal(await page.isVisible("#done"), false);
+
+    // Pages fit a small phone and every internal link resolves
+    await page.setViewportSize({ width: 360, height: 740 });
+    for (const p of ["/", "/operators/", "/privacy/"]) {
+      await page.goto(base + p);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), p + " scrolls sideways");
+      for (const href of await page.$$eval('a[href^="/"], link[href^="/"]', a => a.map(x => x.getAttribute("href"))))
+        assert.equal((await page.request.get(base + href)).status(), 200, href);
+    }
+    assert.deepEqual(errors, []);
+    console.log("All registration checks passed");
+  } finally { await browser.close(); server.close(); }
+})().catch(e => { console.error(e); process.exit(1); });
