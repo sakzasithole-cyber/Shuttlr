@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Events: Shuttlr</title>
+<title>Shuttlr</title>
 <meta name="description" content="Upcoming festivals, concerts and matches in and around South Africa. Open the official site or ask for a shuttle.">
 <link rel="canonical" href="https://shuttlr.co.za/app/">
 <meta property="og:title" content="Events on Shuttlr">
@@ -15,31 +15,131 @@
 <link rel="apple-touch-icon" href="/app/icon-192.png">
 <link rel="preload" href="/assets/overpass.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/app/app.css">
+<script src="/assets/config.js" defer></script>
+<script src="/assets/site.js" defer></script>
+<script src="/assets/places.js" defer></script>
 <script src="/app/app.js" defer></script>
+<script src="/assets/game.js" defer></script>
 </head>
 <body>
+<nav class="tabs" aria-label="Main"><a href="#home" data-tab="home"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 13L14 4l10 9v11h-7v-7h-6v7H4z"/></svg>Home</a><a href="#events" data-tab="events"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 7h20v17H4zM4 12h20M9 3v6M19 3v6"/></svg>Events</a><a href="#rides" data-tab="rides"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 20V9q0-3 3-3h11q2 0 3 2l3 5 2 1v6z"/><circle cx="9" cy="20" r="3" class="f"/><circle cx="20" cy="20" r="3" class="f"/></svg>My rides</a><a href="#play" data-tab="play"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8 4l15 10L8 24z"/></svg>Play</a></nav>
 <header>
-  <div class="in">
-    <div class="bar"><a class="brand" href="/">Shuttlr</a><button id="install" type="button" hidden>Add to phone</button></div>
-    <h1>Where to?</h1>
-    <!-- The search box is the van's destination board -->
-    <div class="van">
+  <div class="bar"><a class="brand" href="/">Shuttlr</a><button id="install" type="button" hidden>Add to phone</button></div>
+  <h1 class="hide">Shuttles to festivals, concerts and matches</h1>
+  <div class="stage" id="stage">
+    <svg class="scene" viewBox="0 -170 760 330" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+        <rect class="sky" y="-170" width="760" height="490" rx="8" fill="#3b4d8c"/>
+        <g class="stars" fill="#fff"><circle cx="40" cy="-130" r="3"/><circle cx="210" cy="-145" r="2.5"/><circle cx="330" cy="-125" r="3"/><circle cx="600" cy="-145" r="3"/><circle cx="742" cy="-40" r="2.5"/><circle cx="34" cy="-20" r="2.5"/></g>
+        <path class="hill" d="M0 304q20-200 190-194t190 10 200 0q160 0 180 184z" fill="#f5b50f"/>
+        <path class="beam" d="M650-90L560 120h220L730-90z" fill="#ffe9a8" opacity=".35"/>
+        <g class="place" data-place="festival">
+            <path d="M40 100l4-68 76-82 76 82 4 68zM196 110l16-52 54-60 54 60 16 52z" fill="#fff" stroke="#17191c" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M120-50L82 32l-8 78h92l-8-78zM266-2l-26 60-6 52h64l-6-52z" fill="#d9442b" stroke="#17191c" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M120-50v-46l40 14-40 14M266-2v-40l34 12-34 12" fill="#17191c" stroke="#17191c" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M372 110V-70h210v180" fill="none" stroke="#17191c" stroke-width="9"/>
+            <path d="M360-70h234l-26-34H386z" fill="#17191c"/>
+            <path d="M400-66h22v26h-22zm44 0h22v26h-22zm44 0h22v26h-22zm44 0h22v26h-22z" fill="#d9442b" stroke="#17191c" stroke-width="3"/>
+        </g>
+        <g class="place" data-place="bushfire">
+            <path d="M40 100l4-68 76-82 76 82 4 68zM196 110l16-52 54-60 54 60 16 52z" fill="#fff" stroke="#17191c" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M120-50L82 32l-8 78h92l-8-78zM266-2l-26 60-6 52h64l-6-52z" fill="#d9442b" stroke="#17191c" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M120-50v-46l40 14-40 14M266-2v-40l34 12-34 12" fill="#17191c" stroke="#17191c" stroke-width="4" stroke-linejoin="round"/>
+            <g stroke="#17191c" stroke-width="4" stroke-linejoin="round">
+              <path class="flame" d="M392 50q-34-62 14-104 2 26 16 32-8-66 46-112-4 52 36 82 12-14 10-34 48 60 14 136z" fill="#d9442b"/>
+              <path class="flame two" d="M424 50q-16-42 18-70 4 20 14 24 0-34 24-54 0 34 20 50 14 22-4 50z" fill="#ffc629"/>
+            </g>
+        </g>
+        <g class="place" data-place="ultra">
+            <g class="lasers" stroke="#d9442b" stroke-width="5"><path d="M200-104L70-168M260-104L200-168M390-104L440-168M450-104L580-168"/></g>
+            <path d="M176-104h298V60H176z" fill="#17191c"/><rect class="bar" x="212" y="-66" width="20" height="90" fill="#ffc629"/><rect class="bar" x="244" y="-66" width="20" height="90" fill="#d9442b"/><rect class="bar" x="276" y="-66" width="20" height="90" fill="#fff"/><rect class="bar" x="308" y="-66" width="20" height="90" fill="#ffc629"/><rect class="bar" x="340" y="-66" width="20" height="90" fill="#d9442b"/><rect class="bar" x="372" y="-66" width="20" height="90" fill="#fff"/><rect class="bar" x="404" y="-66" width="20" height="90" fill="#ffc629"/>
+            <g fill="#fff" stroke="#17191c" stroke-width="4"><path d="M96-60h64V60H96zM490-60h64V60h-64z"/><circle cx="128" cy="-30" r="18"/><circle cx="128" cy="14" r="18"/><circle cx="522" cy="-30" r="18"/><circle cx="522" cy="14" r="18"/></g>
+        </g>
+        <g class="place" data-place="jazz">
+            <path d="M40 200L60 20l44-52 34 44 34-88 22-12h266l26 20 34 76 28-34 40 32 60 194z" fill="#3f7a5f" stroke="#17191c" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M176-62q-22-34 16-38 14-24 44-10 22-20 50-4 26-18 52 0 28-16 50 4 34-12 46 12 44 0 40 34-14 26-42 10-22 26-50 6-26 24-54 2-28 22-52-2-28 20-50-2-34 14-50-12z" fill="#fff" stroke="#17191c" stroke-width="4" stroke-linejoin="round"/>
+            <g class="notes" fill="#17191c" stroke="#17191c" stroke-width="6"><path d="M574-62v-60l42-12v60" fill="none"/><ellipse cx="564" cy="-60" rx="10" ry="7"/><ellipse cx="606" cy="-72" rx="10" ry="7"/></g>
+        </g>
+        <g class="place" data-place="match">
+            <path d="M70 90Q60-60 320-70T574 90z" fill="#fff" stroke="#17191c" stroke-width="4"/>
+            <path d="M104 10Q170-46 320-48T540 10v80H104z" fill="#d9442b" stroke="#17191c" stroke-width="4"/>
+            <path d="M150 90V-22m56 112V-38m57 128V-46m57 136V-48m57 138V-46m57 136V-38m57 128V-22" stroke="#17191c" stroke-width="4"/>
+            <g class="notes"><circle cx="614" cy="-34" r="24" fill="#fff" stroke="#17191c" stroke-width="4"/><path d="M614-46l12 9-5 14h-14l-5-14z" fill="#17191c"/></g>
+        </g>
+        <path d="M690 180V-90" stroke="#17191c" stroke-width="8"/>
+        <path d="M650-140h80v50h-80z" fill="#17191c"/>
+        <g fill="#fff"><circle cx="668" cy="-126" r="7"/><circle cx="690" cy="-126" r="7"/><circle cx="712" cy="-126" r="7"/><circle cx="668" cy="-104" r="7"/><circle cx="690" cy="-104" r="7"/><circle cx="712" cy="-104" r="7"/></g>
+    </svg>
+    <div class="bus" id="bus">
+      <svg class="windows" viewBox="0 0 350 50" aria-hidden="true"><g id="glass"></g><g id="heads"></g></svg>
+      <!-- The search box is the bus's destination board -->
       <form id="search" role="search">
         <label for="find" class="hide">Search events, places or provinces</label>
-        <input id="find" type="search" enterkeyhint="search" placeholder="Search event or city" autocomplete="off">
         <button aria-label="Search"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="13" r="8.5" fill="#fff" stroke="#17191c" stroke-width="4"/><path d="M20 20l8 8" stroke="#17191c" stroke-width="5" stroke-linecap="round"/></svg></button>
+        <input id="find" type="search" enterkeyhint="search" placeholder="Where to?" autocomplete="off">
       </form>
       <i></i><i></i>
+      <button type="button" class="horn" id="horn" aria-label="Hoot"></button>
     </div>
   </div>
 </header>
-<main class="in">
-  <div class="filters" id="filters" role="group" aria-label="Type of event"></div>
-  <p class="hide" id="count" role="status"></p>
-  <div id="list"><p class="empty">Loading events…</p></div>
-  <noscript><p class="empty">The events list needs JavaScript. Please switch it on.</p></noscript>
-  <p class="foot" id="ios" hidden>To add Shuttlr to your iPhone, tap Share, then Add to Home Screen.</p>
-  <p class="foot">Shuttlr isn't affiliated with these events. Dates can change, so check the official site before you book. <a href="/privacy/">Privacy</a></p>
+<main class="sheet">
+  <section data-view="home">
+    <div class="steps" role="group" aria-label="How Shuttlr works, in three steps">
+      <ol class="slides" tabindex="0">
+        <li><b>1</b><div><h2>Pick your event</h2><p>Festivals, concerts and matches.</p></div></li>
+        <li><b>2</b><div><h2>Request your seats</h2><p>The shuttle has 12 hours to confirm.</p></div></li>
+        <li><b>3</b><div><h2>Ride</h2><p>The shuttle is only paid after your ride.</p></div></li>
+      </ol>
+      <div class="dots"><button type="button" aria-label="Step 1" aria-current="step"></button><button type="button" aria-label="Step 2"></button><button type="button" aria-label="Step 3"></button><button type="button" class="next">Next</button></div>
+    </div>
+    <div class="tiles" id="tiles"></div>
+    <div class="row"><h2>Coming up</h2><a href="#events">See all</a></div>
+    <ul id="soon"></ul>
+    <a class="drive" href="/operators/"><span><b>Run a shuttle?</b>List your trips and fill your seats.</span><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M10 5l9 9-9 9"/></svg></a>
+    <p class="foot" id="ios" hidden>To add Shuttlr to your iPhone, tap Share, then Add to Home Screen.</p>
+  </section>
+
+  <section data-view="events" hidden>
+    <div class="filters" id="filters" role="group" aria-label="Type of event"></div>
+    <p class="hide" id="count" role="status"></p>
+    <div id="list"><p class="empty">Loading events…</p></div>
+    <p class="foot">Shuttlr isn't affiliated with these events. Dates can change, so check the official site before you book. <a href="/privacy/">Privacy</a></p>
+  </section>
+
+  <section data-view="ride" hidden>
+    <div data-form>
+      <div class="row"><h2>Request a ride</h2><a id="official" target="_blank" rel="noopener" hidden>Official site</a></div>
+      <p class="note">Bookings aren't open yet. Tell us what you need and we'll contact you when they are.</p>
+      <form data-type="rider" novalidate>
+        <div class="trip">
+          <div class="field"><label for="from">From</label><input id="from" name="from" placeholder="Your suburb or town" autocomplete="address-level2" maxlength="100" required></div>
+          <div class="field"><label for="event">To</label><input id="event" name="event" placeholder="Which event?" maxlength="120" autocomplete="off" required></div>
+        </div>
+        <div class="field people"><label for="people">How many of you?</label><span><button type="button" id="less" aria-label="One less">−</button><input id="people" name="people" type="number" inputmode="numeric" min="1" max="60" value="1" required><button type="button" id="more" aria-label="One more">+</button></span></div>
+        <div class="field"><label for="name">Name</label><input id="name" name="name" autocomplete="name" maxlength="100" required></div>
+        <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" maxlength="200" required></div>
+        <div class="field"><label for="mobile">WhatsApp number <small>(optional)</small></label><input id="mobile" name="mobile" type="tel" autocomplete="tel" maxlength="25"></div>
+        <div class="trap" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+          <div class="field"><label class="check" for="consent"><input type="checkbox" id="consent" name="consent" required><span>Shuttlr may email or WhatsApp me about its launch and rides. I can opt out at any time. See our <a href="/privacy/">privacy notice</a>.</span></label></div>
+          <p class="status" role="alert"></p>
+          <noscript><p class="status">This form needs JavaScript. Please switch it on to register.</p></noscript>
+        <button class="go" type="submit">Request ride</button>
+      </form>
+    </div>
+    <div class="done" id="done" tabindex="-1" hidden><h2>Request sent</h2><p>We've saved it and will contact you when bookings open. You haven't paid anything.</p><a class="go" href="#rides">See my rides</a></div>
+  </section>
+
+  <section data-view="rides" hidden><h2>My rides</h2><div id="mine"></div></section>
+
+  <section data-view="play" hidden>
+    <h2>Dodge the potholes</h2>
+    <p>Hop over potholes and pick up your friends, but don't jump over them. Three flat tyres and you're walking.</p>
+    <p class="score" id="score"></p>
+    <div class="road"><canvas id="road" tabindex="0" aria-label="Pothole game. Press space or tap to hop."></canvas>
+      <div class="over" id="over"><p id="result" role="status">Tap the road or press space to hop.</p>
+      <div><button type="button" class="btn" id="play">Drive</button> <a class="btn light" id="dare" target="_blank" rel="noopener" hidden>Challenge a friend</a> <a class="btn light" id="real" href="#events" hidden>Get a real ride</a></div></div></div>
+  </section>
+  <noscript><p class="empty">The app needs JavaScript. Please switch it on.</p></noscript>
 </main>
 </body>
 </html>

@@ -29,24 +29,26 @@
   let events = [], type = "All";
   const make = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
 
-  const row = e => {
-    const li = make("li", "event");
+  const icon = name => {
     const art = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     art.setAttribute("viewBox", "0 0 64 64"); art.setAttribute("aria-hidden", "true");
-    art.innerHTML = ICONS[e.icon] || ICONS.tent;
-    const info = make("div"), h = make("h3"), a = make("a", "", e.name);
+    art.innerHTML = ICONS[name] || ICONS.tent;
+    return art;
+  };
+  // Tapping a row opens the official site. The Ride button asks for a shuttle.
+  const row = (e, short) => {
+    const li = make("li", "event"), info = make("div"), h = make("h3"), a = make("a", "", e.name);
     a.href = e.site; a.target = "_blank"; a.rel = "noopener";
     a.append(make("span", "hide", ", official site, opens in a new tab"));
     h.append(a);
     const where = e.region === "Several" || e.place.includes(e.region) ? e.place : `${e.place}, ${e.region}`;
     info.append(h, make("p", "when", when(e)), make("p", "where", where));
-    if (e.note) info.append(make("p", "note", e.note));
-    const acts = make("div", "acts"), site = make("span", "site", "Official site"), ride = make("a", "ride", "I want a ride");
-    site.setAttribute("aria-hidden", "true");
-    ride.href = `/?event=${encodeURIComponent(e.name)}&utm_source=app#register`;
-    ride.setAttribute("aria-label", `I want a ride to ${e.name}`);
-    acts.append(site, ride);
-    li.append(art, info, acts);
+    if (e.note && short !== true) info.append(make("p", "note", e.note));
+    const site = make("span", "site", "Official site"), ride = make("a", "ride", "Ride");
+    site.setAttribute("aria-hidden", "true"); info.append(site);
+    ride.href = "#ride/" + encodeURIComponent(e.name);
+    ride.setAttribute("aria-label", `Ask for a ride to ${e.name}`);
+    li.append(icon(e.icon), info, ride);
     return li;
   };
 
@@ -64,13 +66,13 @@
       groups.get(key).push(e);
     }
     for (const [title, list] of groups) {
-      const ul = make("ul"); ul.append(...list.map(row));
+      const ul = make("ul"); ul.append(...list.map(e => row(e)));
       out.append(make("h2", "", title), ul);
     }
     if (!shown.length) {
       const p = make("p", "empty", "We don't have that one yet. "), a = make("a", "", "Tell us where you want to go");
       const text = $("find").value.trim();
-      a.href = `/?${text ? "event=" + encodeURIComponent(text) + "&" : ""}utm_source=app#register`;
+      a.href = "#ride" + (text ? "/" + encodeURIComponent(text) : "");
       p.append(a, " and we'll look at adding a shuttle."); out.append(p);
     }
     $("count").textContent = `${shown.length} ${shown.length === 1 ? "event" : "events"}`;
@@ -95,17 +97,126 @@
       b.addEventListener("click", () => { type = t; for (const x of $("filters").children) x.setAttribute("aria-pressed", x === b); render(); });
       return b;
     }));
-    render();
+    $("tiles").replaceChildren(...[["Music", "stage"], ["Sport", "ball"], ["Arts", "tent"]].map(([t, art]) => {
+      const b = make("button"); b.type = "button"; b.append(icon(art), t);
+      b.addEventListener("click", () => { [...$("filters").children].find(x => x.textContent === t).click(); location.hash = "events"; });
+      return b;
+    }));
+    // Bushfire leads, then whatever is soonest
+    const lead = events.filter(e => e.name === "MTN Bushfire");
+    $("soon").replaceChildren(...[...lead, ...events.filter(e => !lead.includes(e))].slice(0, 4).map(e => row(e, true)));
+    render(); view();
   };
-  $("find").addEventListener("input", render);
+  $("find").addEventListener("input", () => {
+    if ($("find").value.trim() && location.hash !== "#events") history.replaceState(null, "", "#events"), view(true);
+    render();
+  });
   // Results are already showing: the button puts the keyboard away, or opens it if nothing's typed
   $("search").addEventListener("submit", e => {
     e.preventDefault();
     if (!$("find").value.trim()) return $("find").focus();
-    $("find").blur(); $("list").scrollIntoView({ block: "start" });
+    $("find").blur();
   });
   document.addEventListener("touchstart", () => {}, { passive: true }); // iPhones need this to show presses
-  start();
+
+  /* The bus: friends in the windows, the event's scene behind it */
+  const SVG = (tag, attrs, to) => { const n = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) n.setAttribute(k, attrs[k]); to.append(n); return n; };
+  const stage = $("stage"), scene = document.querySelector(".scene"), form = document.querySelector("form[data-type]"), f = form.elements;
+  for (let i = 0; i < 5; i++) SVG("path", { class: "window", d: `M${i * 71} 0h${i === 4 ? 52 : 64}${i === 4 ? "l14 50h-66" : "v50h-64"}z` }, $("glass"));
+  const SKIN = ["#8d5a3b", "#c68c5f", "#6f432a", "#e0ab82", "#a86f47"], WEAR = ["#d9442b", "#ffc629", "#fff", "#5f9f80", "#6f86d6"];
+  const seat = n => {
+    const box = $("heads"), want = Math.max(0, Math.min(15, Math.floor(n) || 0));
+    while (box.children.length > want) box.lastChild.remove();
+    for (let i = box.children.length; i < want; i++) {
+      const x = (4 - i % 5) * 71 + 13 + Math.floor(i / 5) * 18, g = SVG("g", { class: "head" }, box);
+      SVG("path", { d: `M${x - 9} 50v-9q0-10 9-10t9 10v9z`, fill: WEAR[(i * 2 + Math.floor(i / 5)) % 5], stroke: "#17191c" }, g);
+      SVG("circle", { cx: x, cy: 22, r: 8.5, fill: SKIN[(i + Math.floor(i / 5) * 2) % 5], stroke: "#17191c" }, g);
+      if ((i + Math.floor(i / 5)) % 3 === 0) SVG("path", { d: `M${x - 9} 19q0-10 9-10t9 10h6v3h-24z`, fill: WEAR[(i + 1) % 5] }, g);
+      else SVG("path", { d: `M${x - 9} 21q-1-14 9-14t9 14q-9-7-18 0z`, fill: "#33241b" }, g);
+    }
+  };
+  const PLACES = [[/bush\s*fire|afrikaburn/i, "bushfire"], [/ultra|delicious/i, "ultra"], [/jazz/i, "jazz"], [/derby|cricket|rugby|marathon|cycle|july|match/i, "match"]];
+  const dress = (name, people, night) => {
+    const hit = PLACES.find(([re]) => re.test(name)), place = hit ? hit[1] : "festival";
+    if (scene.dataset.place !== place) { scene.dataset.place = place; scene.classList.remove("popped"); scene.getBoundingClientRect(); scene.classList.add("popped"); }
+    seat(people);
+    [stage, scene, stage.parentNode].forEach(n => n.classList.toggle("night", !!night));
+  };
+  const hop = () => { $("bus").classList.remove("hop"); $("bus").getBoundingClientRect(); $("bus").classList.add("hop"); };
+  let audio;
+  $("horn").addEventListener("click", () => {
+    hop();
+    requestAnimationFrame(() => setTimeout(() => {
+      const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
+      audio = audio || new Ctx(); audio.resume();
+      [0, .17].forEach((at, i) => [415, 523].forEach(hz => {
+        const osc = audio.createOscillator(), vol = audio.createGain(), t = audio.currentTime + at, end = t + (i ? .26 : .1);
+        osc.type = "sawtooth"; osc.frequency.value = hz;
+        vol.gain.setValueAtTime(0, t); vol.gain.linearRampToValueAtTime(.05, t + .01); vol.gain.setValueAtTime(.05, end); vol.gain.linearRampToValueAtTime(0, end + .03);
+        osc.connect(vol).connect(audio.destination); osc.start(t); osc.stop(end + .05);
+      }));
+    }));
+  });
+
+  /* 1, 2, 3 and go */
+  const slides = document.querySelector(".slides"), dots = [...document.querySelectorAll(".dots button:not(.next)")], next = document.querySelector(".next");
+  let at = 0, moving = 0;
+  const act = () => { $("find").placeholder = at ? "MTN Bushfire" : "Where to?"; dress(at ? "MTN Bushfire" : "", at ? 9 : 3, at === 2); };
+  const mark = i => {
+    if (i === at) return;
+    at = i; act(); if (i) hop();
+    dots.forEach((d, n) => n === i ? d.setAttribute("aria-current", "step") : d.removeAttribute("aria-current"));
+    next.textContent = i === 2 ? "Go" : "Next";
+  };
+  const go = i => { mark(i); moving = Date.now(); slides.scrollTo({ left: i * slides.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
+  dots.forEach((d, i) => d.addEventListener("click", () => go(i)));
+  next.addEventListener("click", () => { if (at < 2) go(at + 1); else location.hash = "events"; });
+  slides.addEventListener("scroll", () => { if (slides.clientWidth && Date.now() - moving > 600) mark(Math.round(slides.scrollLeft / slides.clientWidth)); }, { passive: true });
+
+  /* Requesting a ride */
+  const trip = () => {
+    dress(f.event.value, f.people.value);
+    $("find").placeholder = f.event.value.trim() || "Where to?";
+    const e = events.find(x => x.name === f.event.value.trim());
+    $("official").hidden = !e; if (e) $("official").href = e.site;
+  };
+  [f.event, f.people].forEach(x => x.addEventListener("input", trip));
+  const step = by => { f.people.value = Math.max(1, Math.min(60, (parseInt(f.people.value, 10) || 0) + by)); trip(); };
+  $("less").addEventListener("click", () => step(-1)); $("more").addEventListener("click", () => step(1));
+  const saved = () => { try { return JSON.parse(localStorage.getItem("shuttlr-rides")) || []; } catch { return []; } };
+  form.addEventListener("registered", ({ detail: d }) => {
+    try { localStorage.setItem("shuttlr-rides", JSON.stringify([{ event: d.event, from: d.from, people: d.people }, ...saved()].slice(0, 20))); } catch {}
+  });
+  const mine = () => {
+    const rides = saved().map(r => {
+      const n = make("div", "mine"); n.append(make("b", "", r.event), make("span", "", `${r.people} ${r.people === "1" ? "person" : "people"} from ${r.from}. Requested. We'll contact you when bookings open.`)); return n;
+    });
+    if (rides.length) return $("mine").replaceChildren(...rides);
+    const a = make("a", "go", "Find an event"); a.href = "#events";
+    $("mine").replaceChildren(make("p", "empty", "You haven't asked for a ride yet. Your requests will show here."), a);
+  };
+
+  /* Which screen is showing */
+  const view = keep => {
+    const [name, ...rest] = location.hash.slice(1).split("/");
+    const now = document.querySelector(`[data-view="${CSS.escape(name)}"]`) ? name : "home";
+    document.querySelectorAll("[data-view]").forEach(v => { v.hidden = v.dataset.view !== now; });
+    document.querySelectorAll("[data-tab]").forEach(t => t.dataset.tab === now || (now === "ride" && t.dataset.tab === "events") ? t.setAttribute("aria-current", "page") : t.removeAttribute("aria-current"));
+    if (now !== "ride") $("find").placeholder = "Where to?";
+    if (now === "home") act();
+    if (now === "events") dress($("find").value, 6);
+    if (now === "rides") { mine(); dress("", 3); }
+    if (now === "play") dress("", 3);
+    if (now === "ride") {
+      let text = ""; try { text = decodeURIComponent(rest.join("/")); } catch {}
+      if (text) f.event.value = text.slice(0, 120);
+      document.querySelector("[data-form]").hidden = false; $("done").hidden = true;
+      trip();
+    }
+    if (keep !== true) scrollTo(0, 0);
+  };
+  addEventListener("hashchange", view);
+  view(); start();
 
   /* Adding it to the home screen */
   let prompt;

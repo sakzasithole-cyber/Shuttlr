@@ -25,7 +25,7 @@
   try { source = JSON.parse(sessionStorage.getItem("shuttlr-source")) || {}; } catch {}
   if (query.has("utm_source") || !Object.keys(source).length) {
     source = {
-      source: query.get("utm_source") || "",
+      source: query.get("utm_source") || (location.pathname.startsWith("/app/") ? "app" : ""),
       medium: query.get("utm_medium") || "",
       campaign: query.get("utm_campaign") || "",
       referrer: document.referrer && new URL(document.referrer).host !== location.host ? document.referrer : ""
@@ -40,8 +40,9 @@
   const eventInput = form.elements.event;
   const boardInput = eventInput || form.elements.company;
   const board = document.querySelector(".board");
-  const blank = board.textContent;
+  const blank = board ? board.textContent : "";
   const showBoard = () => {
+    if (!board) return;
     const text = boardInput.value.trim() || blank;
     board.textContent = text.length > 24 ? text.slice(0, 23).trimEnd() + "…" : text;
   };
@@ -126,6 +127,7 @@
       form.closest("[data-form]").hidden = true;
       done.hidden = false;
       done.focus();
+      form.dispatchEvent(new CustomEvent("registered", { detail: data }));
     } catch (err) {
       console.error("Registration failed:", err);
       status.textContent = "We couldn't confirm your registration. Check your connection and try again. Your details are still filled in.";
