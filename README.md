@@ -24,6 +24,8 @@ Until this is done, the forms tell people registration isn't open and save nothi
 5. Copy the web app URL (it ends in `/exec`) into `endpoint` in `assets/config.js`. Fill in `contactEmail` and any social links too.
 6. Publish the site, register once on each form, and check that both rows appear in the sheet.
 
+Each new rider is added once to the "Email list" tab and gets a welcome email. It comes from the Google account that owns the script, and a normal Gmail account can send about 100 a day. If someone replies STOP, change their status to `Stopped` rather than deleting the row. When you add an event to the app, add its name to `EVENTS` in `Code.gs` too.
+
 Google emails you each time an operator registers. If you change `Code.gs` later, use **Deploy > Manage deployments > Edit > New version** so the URL stays the same.
 
 ## Turn on place suggestions

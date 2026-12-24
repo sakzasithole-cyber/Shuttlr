@@ -4,17 +4,17 @@ const { chromium } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("assert");
 const root = path.join(__dirname, "..");
 
-const tabs = {}, mail = [];
+const tabs = {}, mail = [], welcomes = []; let quota = 100, mailDown = false;
 const sheet = () => { const rows = []; return {
   rows, getLastRow: () => rows.length, setFrozenRows() {},
-  getRange: (r, c, n) => ({
-    getValues: () => rows.slice(r - 1, r - 1 + n).map(x => [String(x[c - 1]).replace(/^'/, "")]),
-    setValues(v) { rows[r - 1] = v[0]; return { setFontWeight() {} }; }
+  getRange: (r, c, n, w = 1) => ({
+    getValues: () => rows.slice(r - 1, r - 1 + n).map(x => x.slice(c - 1, c - 1 + w).map(v => String(v).replace(/^'/, ""))),
+    setValues(v) { rows[r - 1] = rows[r - 1] || []; rows[r - 1].splice(c - 1, v[0].length, ...v[0]); return { setFontWeight() {} }; }
   }) }; };
 const gs = vm.createContext({ console,
   SpreadsheetApp: { flush() {}, getActiveSpreadsheet: () => ({ getSheetByName: n => tabs[n], insertSheet: n => (tabs[n] = sheet()) }) },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-  MailApp: { getRemainingDailyQuota() {}, sendEmail: (...a) => mail.push(a) },
+  MailApp: { getRemainingDailyQuota: () => quota, sendEmail: (...a) => { if (mailDown) throw new Error('mail'); (a.length > 1 ? mail : welcomes).push(a.length > 1 ? a : a[0]); } },
   Session: { getEffectiveUser: () => ({ getEmail: () => "owner@example.com" }) },
   ContentService: { MimeType: { JSON: 1 }, createTextOutput: t => ({ setMimeType: () => t }) } });
 vm.runInContext(fs.readFileSync(path.join(root, "registrations/Code.gs"), "utf8"), gs);
@@ -96,6 +96,22 @@ const server = http.createServer((req, res) => {
     assert.equal(post({ ...rider, website: "spam" }).ok, true);
     assert.equal(tabs.Riders.rows.length, 2);
     post(rider); assert.equal(tabs.Riders.rows[2].at(-1), "Yes");
+
+    // One welcome email each, with nothing in it that a stranger could write
+    const list = tabs["Email list"].rows;
+    assert.equal(list.length, 2); assert.equal(welcomes.length, 1);
+    assert.deepEqual([welcomes[0].to, list[1][2], list[1][4], list[1][5]], ["thandi@example.com", "Ultra Cape Town", "Subscribed", "Sent"]);
+    assert.match(welcomes[0].body, /^Hi there,[^]*list for Ultra Cape Town\./); assert.doesNotMatch(welcomes[0].htmlBody, /IMPORT/);
+    post({ ...rider, email: "lebo@example.com", name: "lebo M", event: "WIN CASH http://bad.example" });
+    assert.match(welcomes[1].body, /^Hi Lebo,\n\nWelcome to the Shuttlr family\. You're on the waiting list\.\n/); assert.doesNotMatch(welcomes[1].htmlBody, /bad\.example/);
+    // Over the daily limit the rider is still saved, and the email goes out later
+    quota = 10; assert.equal(post({ ...rider, email: "c@example.com" }).ok, true); assert.equal(welcomes.length, 2);
+    quota = 100; list[1][4] = "Stopped"; list[1][5] = ""; post({ ...rider, email: "THANDI@example.com" });
+    assert.deepEqual(welcomes.map(w => w.to), ["thandi@example.com", "lebo@example.com", "c@example.com"]);
+    mailDown = true; assert.equal(post({ ...rider, email: "d@example.com" }).ok, true); assert.equal(list.at(-1)[5], "Failed"); mailDown = false;
+    assert.equal(post({ ...rider, email: "a@x.co,b@y.co" }).ok, false); assert.equal(post({ ...rider, email: "a,b@y.co" }).ok, false);
+    // Every event in the app is one the email knows
+    for (const e of JSON.parse(fs.readFileSync(path.join(root, "app/events.json"))).events) assert.ok(gs.EVENTS.includes(e.name), e.name);
 
     // Without an endpoint the form must never claim success
     endpoint = "";

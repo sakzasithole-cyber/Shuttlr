@@ -108,7 +108,7 @@
 
   <section data-view="ride" hidden>
     <div data-form>
-      <div class="row"><h2>Request a ride</h2><a id="official" target="_blank" rel="noopener" hidden>Official site</a></div>
+      <div class="row"><h2>Join the waiting list</h2><a id="official" target="_blank" rel="noopener" hidden>Official site</a></div>
       <p class="note">Bookings aren't open yet. Tell us what you need and we'll contact you when they are.</p>
       <form data-type="rider" novalidate>
         <div class="trip">
@@ -120,13 +120,13 @@
         <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" maxlength="200" required></div>
         <div class="field"><label for="mobile">WhatsApp number <small>(optional)</small></label><input id="mobile" name="mobile" type="tel" autocomplete="tel" maxlength="25"></div>
         <div class="trap" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
-          <div class="field"><label class="check" for="consent"><input type="checkbox" id="consent" name="consent" required><span>Shuttlr may email or WhatsApp me about its launch and rides. I can opt out at any time. See our <a href="/privacy/">privacy notice</a>.</span></label></div>
+          <div class="field"><label class="check" for="consent"><input type="checkbox" id="consent" name="consent" required><span>Shuttlr may email or WhatsApp me news about its launch and rides. I can opt out at any time. See our <a href="/privacy/">privacy notice</a>.</span></label></div>
           <p class="status" role="alert"></p>
-          <noscript><p class="status">This form needs JavaScript. Please switch it on to register.</p></noscript>
-        <button class="go" type="submit">Request ride</button>
+          <noscript><p class="status">This form needs JavaScript. Please switch it on to join.</p></noscript>
+        <button class="go" type="submit">Join the waiting list</button>
       </form>
     </div>
-    <div class="done" id="done" tabindex="-1" hidden><h2>Request sent</h2><p>We've saved it and will contact you when bookings open. You haven't paid anything.</p><a class="go" href="#rides">See my rides</a></div>
+    <div class="done" id="done" tabindex="-1" hidden><h2>You're on the list</h2><p>We've saved your ride and will contact you when bookings open. You haven't paid anything.</p><a class="go" href="#rides">See my rides</a></div>
   </section>
 
   <section data-view="rides" hidden><h2>My rides</h2><div id="mine"></div></section>

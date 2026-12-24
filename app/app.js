@@ -191,11 +191,11 @@
   });
   const mine = () => {
     const rides = saved().map(r => {
-      const n = make("div", "mine"); n.append(make("b", "", r.event), make("span", "", `${r.people} ${r.people === "1" ? "person" : "people"} from ${r.from}. Requested. We'll contact you when bookings open.`)); return n;
+      const n = make("div", "mine"); n.append(make("b", "", r.event), make("span", "", `${r.people} ${r.people === "1" ? "person" : "people"} from ${r.from}. You're on the waiting list. We'll contact you when bookings open.`)); return n;
     });
     if (rides.length) return $("mine").replaceChildren(...rides);
     const a = make("a", "go", "Find an event"); a.href = "#events";
-    $("mine").replaceChildren(make("p", "empty", "You haven't asked for a ride yet. Your requests will show here."), a);
+    $("mine").replaceChildren(make("p", "empty", "You haven't joined a waiting list yet. The rides you ask for will show here."), a);
   };
 
   /* Which screen is showing */
