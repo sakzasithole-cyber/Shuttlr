@@ -142,6 +142,16 @@ const server = http.createServer((req, res) => {
     }
     await page.click('[data-do="hoot"]');
 
+    // A full shuttle drives off and an empty one pulls in, while the group size keeps counting
+    await page.goto(base + "/"); await page.fill("#people", "14");
+    const add = () => page.click('[data-do="friend"]');
+    await add(); assert.equal(await heads(), 15); await page.waitForSelector(".van.leaving .ride"); await add();
+    assert.equal(await page.textContent(".full"), "Shuttle 1 is full");
+    await page.waitForSelector(".van:not(.leaving)"); assert.equal(await heads(), 1); assert.equal(await page.inputValue("#people"), "16");
+    assert.equal(await page.textContent(".board"), "Where to?"); await page.waitForTimeout(1700); assert.equal(await page.locator(".smoke").count(), 0);
+    await page.fill("#people", "60"); assert.equal(await heads(), 15); assert.equal(await page.textContent(".full"), ""); await add(); assert.equal(await page.inputValue("#people"), "60");
+    await page.emulateMedia({ reducedMotion: "reduce" }); await page.fill("#people", "14"); await add(); assert.equal(await heads(), 0); await page.emulateMedia({ reducedMotion: null });
+
     // The 1, 2, 3 slides: buttons and swipes move together, and Go leads to the form
     await page.goto(base + "/");
     const slide = () => page.evaluate(() => { const s = document.querySelector(".slides"); return Math.round(s.scrollLeft / s.clientWidth) + 1; });

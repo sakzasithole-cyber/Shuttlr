@@ -134,11 +134,14 @@ footer span:empty { display: none; }
 .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; } .controls[hidden] { display: none; }
 .controls button { font: 700 1rem Overpass, Arial, sans-serif; color: var(--ink); background: none; border: 2px solid var(--ink); border-radius: 4px; padding: 9px 16px; min-height: 44px; cursor: pointer; }
 .controls button:hover { background: #ffd970; } .controls [aria-pressed=true], .controls [aria-pressed=true]:hover { background: var(--ink); color: #fff; }
-.van .ride { cursor: pointer; }
+.van .ride { cursor: pointer; } .smoke { fill: #fff; stroke: var(--ink); stroke-width: 4; } .full { align-self: center; font-weight: 700; }
 @media (prefers-reduced-motion: no-preference) {
   .ride { animation: arrive 1.5s cubic-bezier(.2,.7,.3,1) both; }
   .wheel { transform-box: fill-box; transform-origin: center; animation: roll 1.5s cubic-bezier(.2,.7,.3,1) both; }
   .hop .body { animation: hop .4s; }
+  .leaving .ride { animation: leave 1.3s cubic-bezier(.55,0,.85,.45) both; }
+  .leaving .wheel { animation: rollaway 1.3s cubic-bezier(.55,0,.85,.45) both; }
+  .smoke circle { transform-box: fill-box; transform-origin: center; animation: puff 1.15s ease-out both; }
   .place { transform-box: fill-box; transform-origin: bottom; }
   .popped .place { animation: pop .45s cubic-bezier(.3,1.5,.5,1); }
   .head { animation: sit .3s ease-out both; }
@@ -147,6 +150,9 @@ footer span:empty { display: none; }
   .notes { animation: bob .8s infinite alternate ease-in-out; }
 }
 @keyframes arrive { from { transform: translateX(-780px); } }
+@keyframes leave { 12% { transform: translateX(-14px); } to { transform: translateX(860px); } }
+@keyframes rollaway { to { transform: rotate(1100deg); } }
+@keyframes puff { from { transform: scale(0); opacity: 1; } 55% { opacity: 1; } to { transform: translate(-14px, -46px) scale(1.35); opacity: 0; } }
 @keyframes roll { from { transform: rotate(-1060deg); } }
 @keyframes hop { 30% { transform: translateY(-16px); } 65% { transform: translateY(5px); } }
 @keyframes pop { from { transform: scaleY(.3); } }

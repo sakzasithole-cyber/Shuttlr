@@ -69,17 +69,55 @@
     const act = e.target.dataset.do;
     if (act === "hoot") hoot();
     if (act === "night") e.target.setAttribute("aria-pressed", van.classList.toggle("night"));
-    if (act === "friend") {
-      people.value = Math.min(+people.max, (parseInt(people.value, 10) || 0) + 1);
-      people.dispatchEvent(new Event("input"));
-    }
+    if (act === "friend") addFriend();
   });
   van.querySelector(".ride").addEventListener("click", hoot);
+
+  // When the last seat fills, the shuttle hoots and drives off, and an empty one pulls in.
+  // The group size in the form keeps counting: friend 16 is the first in shuttle two.
+  const full = document.querySelector(".full"), board = van.querySelector(".board");
+  let left = 0, adding = false, leaving = false, busy = false;
+  const onBoard = () => { const n = Math.floor(people.value) || 0; return n === left ? 0 : n && (n - 1) % SEATS + 1; };
+  const fill = () => {
+    if (!adding) { left = 0; full.textContent = ""; }
+    if (!leaving) seat(onBoard());
+  };
+  const addFriend = () => {
+    const before = parseInt(people.value, 10) || 0, n = Math.min(+people.max, before + 1), wasFull = !busy && heads.children.length === SEATS;
+    if (n === before) { full.textContent = `${n} is the most`; return; }
+    people.value = n;
+    adding = true; if (!wasFull) people.dispatchEvent(new Event("input")); adding = false;
+    if (!busy && (wasFull || n % SEATS === 0)) driveOff();
+  };
+  const smoke = () => {
+    const cloud = el("g", { class: "smoke" }, van);
+    for (let i = 0; i < 16; i++) {
+      // Each puff appears as the back of the shuttle passes it
+      const x = i < 4 ? 4 + i * 16 : (i - 3) * 58, puff = el("circle", { cx: x, cy: 272 - i * 37 % 46, r: 26 + i * 17 % 26 }, cloud);
+      puff.style.animationDelay = (i < 4 ? i * .1 : .3 + Math.sqrt(x / 820) * .95) + "s";
+    }
+    setTimeout(() => cloud.remove(), 2600);
+  };
+  const driveOff = () => {
+    const n = +people.value, done = () => { left = n - n % SEATS; full.textContent = `Shuttle ${left / SEATS} is full`; };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { done(); return seat(onBoard()); }
+    busy = leaving = true;
+    board.textContent = "Full. Let's go!";
+    setTimeout(hoot, 350);
+    setTimeout(() => { done(); smoke(); van.classList.add("leaving"); }, 900);
+    setTimeout(() => {
+      leaving = false;
+      board.textContent = event.value.trim() ? event.value.trim().slice(0, 24) : "Where to?";
+      seat(onBoard());
+      van.classList.remove("leaving", "hop"); // it drives in the same way as when the page opens
+    }, 2900);
+    setTimeout(() => { busy = false; if (heads.children.length === SEATS) driveOff(); }, 4500);
+  };
 
   if (event) {
     event.addEventListener("input", () => setPlace());
     document.querySelectorAll("[data-event]").forEach(b => b.addEventListener("click", () => setPlace()));
-    people.addEventListener("input", () => seat(people.value));
+    people.addEventListener("input", fill);
     setPlace(); seat(people.value);
     steps();
   } else seat(SEATS); // operators see a full van
@@ -88,14 +126,13 @@
   function steps() {
     const slides = document.querySelector(".slides"), dots = document.querySelector(".dots");
     const [...buttons] = dots.querySelectorAll("button:not(.next)"), next = dots.querySelector(".next");
-    const board = van.querySelector(".board");
     let at = 0;
     const act = i => {
       const mine = event.value.trim();
       const name = mine || (i ? "MTN Bushfire" : "");
       setPlace(name);
       if (!mine) board.textContent = name || "Where to?";
-      seat(i ? Math.max(people.value, 8) : people.value);
+      if (!leaving) seat(i ? Math.max(onBoard(), 8) : onBoard());
       van.classList.toggle("night", i === 2);
       if (i) hop();
     };
@@ -123,6 +160,6 @@
     playSlides(document.querySelector(".steps"), () => { if (at < 2) go(at + 1); return at < 2; });
     addEventListener("resize", () => slides.scrollTo({ left: at * slides.clientWidth }));
     // Typing in the form puts the van back to what the rider chose
-    [event, people].forEach(f => f.addEventListener("input", () => { setPlace(); seat(people.value); van.classList.remove("night"); }));
+    [event, people].forEach(f => f.addEventListener("input", () => { setPlace(); fill(); van.classList.remove("night"); }));
   }
 })();
