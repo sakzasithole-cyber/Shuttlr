@@ -1,7 +1,8 @@
 /**
- * Saves Shuttlr registrations into the Google Sheet this script is attached to.
- * Setup steps are in README.md.
+ * Saves Shuttlr registrations into a Google Sheet. Setup steps are in README.md.
+ * SHEET_ID is only needed when the script isn't attached to the sheet.
  */
+var SHEET_ID = '';
 var COLUMNS = {
   rider: ['name', 'email', 'mobile', 'event', 'from', 'placeId', 'people'],
   operator: ['company', 'name', 'mobile', 'email', 'from', 'placeId', 'vehicles', 'seats', 'licence', 'border', 'notes']
@@ -77,7 +78,7 @@ function save(data) {
 }
 
 function sheetFor(type) {
-  var book = SpreadsheetApp.getActiveSpreadsheet();
+  var book = SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
   var sheet = book.getSheetByName(TABS[type]);
   if (!sheet) {
     sheet = book.insertSheet(TABS[type]);
