@@ -12,6 +12,9 @@
     run: `<path d="M12 56V8" ${K}/><path d="M13 10h40v27H13z" fill="#fff" ${K}/><path d="M13 10h10v9H13zM33 10h10v9H33zM23 19h10v9H23zM43 19h10v9H43zM13 28h10v9H13zM33 28h10v9H33z" fill="#17191c"/>`,
     food: `<path d="M12 24h40l-5 30H17z" fill="#fff" ${K}/><path d="M22 24l3 30M42 24l-3 30" stroke="#d9442b" stroke-width="5"/><path d="M12 24q0-9 10-9 4-8 12-5 8-3 10 5 9 0 8 9z" fill="#d9442b" ${K}/>`,
     cricket: `<path d="M34 55V20M42 55V20M50 55V20M33 18h18" ${K}/><path d="M10 48l17-24 7 5-17 24z" fill="#fff" ${K}/><path d="M30 26l8-12" ${K} stroke-width="5"/><circle cx="14" cy="16" r="6" fill="#d9442b" ${K}/>`,
+    mic: `<path d="M27 32L12 54q-3 3-5 1t1-5l19-18" fill="#d9442b" ${K}/><circle cx="38" cy="22" r="15" fill="#fff" ${K}/><path d="M27 12l22 21M38 7l14 14M25 21l14 15" ${K} stroke-width="2"/>`,
+    golf: `<path d="M28 52V8" ${K}/><path d="M28 9l24 9-24 9z" fill="#d9442b" ${K}/><path d="M8 55q20-9 48 0z" fill="#3f7a5f" ${K}/><circle cx="44" cy="48" r="5" fill="#fff" ${K}/>`,
+    comic: `<path d="M32 6l6 11 12-5-2 13 12 5-11 7 4 13-13-2-7 12-6-12-14 3 4-13-11-8 12-5-3-13 12 5z" fill="#ffc629" ${K}/><path d="M32 22v14M32 43v1" ${K} stroke-width="6"/>`,
     horse: `<path d="M16 55q0-16 10-22l-11 4-6-7 17-15 3-8 6 6q17 5 17 24v18z" fill="#fff" ${K}/><path d="M36 14q16 6 16 41h-9q2-22-7-30z" fill="#d9442b" ${K}/><circle cx="27" cy="22" r="2" fill="#17191c"/>`
   };
   const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -55,10 +58,12 @@
   const plain = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const render = () => {
     const words = plain($("find").value).split(/\s+/).filter(Boolean);
-    const shown = events.filter(e => (type === "All" || e.type === type) &&
+    const shown = events.filter(e => (type === "All" || e.type === type) && (!area || e.region === area || e.region === "Several") &&
       words.every(w => plain([e.name, e.place, e.region, e.type, e.start ? parts(e.start).m : e.when].join(" ")).includes(w)));
     const out = $("list");
     out.replaceChildren();
+    $("count").textContent = `${shown.length} ${shown.length === 1 ? "event" : "events"}`;
+    if (mode === "calendar" && shown.some(e => e.start)) return calendar(shown, out);
     const groups = new Map();
     for (const e of shown) {
       const key = !e.start ? "Dates to be announced" : e.start < today ? "On now" : `${parts(e.start).m} ${parts(e.start).y}`;
@@ -70,13 +75,63 @@
       out.append(make("h2", "", title), ul);
     }
     if (!shown.length) {
-      const p = make("p", "empty", "We don't have that one yet. "), a = make("a", "", "Tell us where you want to go");
+      const p = make("p", "empty", "We don't have that one yet. "), a = make("a", "", "Add your event");
       const text = $("find").value.trim();
-      a.href = "#ride" + (text ? "/" + encodeURIComponent(text) : "");
-      p.append(a, " and we'll look at adding a shuttle."); out.append(p);
+      a.href = text ? "#ride/" + encodeURIComponent(text) : "#add";
+      p.append(a, " and we'll look into it."); out.append(p);
+    } else {
+      const a = make("a", "drive"), s = make("span", "", "Tell us and we'll look into it.");
+      a.href = "#add"; s.prepend(make("b", "", "Can't find your event?")); a.append(s); out.append(a);
     }
-    $("count").textContent = `${shown.length} ${shown.length === 1 ? "event" : "events"}`;
   };
+
+  /* The calendar: yellow days have something on. Tap one to see what. */
+  let area = "", mode = "list", month = "", day = "";
+  try { area = localStorage.getItem("shuttlr-area") || ""; } catch {}
+  const shift = (m, by) => { const [y, n] = m.split("-").map(Number); return new Date(Date.UTC(y, n - 1 + by, 1)).toISOString().slice(0, 7); };
+  const calendar = (shown, out) => {
+    const dated = shown.filter(e => e.start), now = today.slice(0, 7);
+    const first = [dated[0].start.slice(0, 7), now].sort()[1], last = dated.map(e => e.end.slice(0, 7)).sort().pop();
+    if (!month || month < now || month > last) { month = first; day = ""; }
+    const on = d => dated.filter(e => e.start <= d && e.end >= d);
+    // A tournament that runs for weeks would colour every day, so it's only in the month's list
+    const long = e => (Date.parse(e.end) - Date.parse(e.start)) / 864e5 > 14;
+    const bar = make("div", "month"), title = make("h2", "", `${parts(month + "-01").m} ${month.slice(0, 4)}`);
+    title.setAttribute("aria-live", "polite");
+    const arrow = (label, by, off) => {
+      const b = make("button", "", by < 0 ? "\u2039" : "\u203a"); b.type = "button"; b.setAttribute("aria-label", label); b.disabled = off;
+      b.addEventListener("click", () => {
+        month = shift(month, by); day = ""; render();
+        const again = out.querySelector(`[aria-label="${label}"]`); (again.disabled ? out.querySelector(".month button:enabled") : again)?.focus();
+      });
+      return b;
+    };
+    bar.append(arrow("Previous month", -1, month <= now), title, arrow("Next month", 1, month >= last));
+    const grid = make("div", "days");
+    for (const d of ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]) { const s = make("span", "", d); s.setAttribute("aria-hidden", "true"); grid.append(s); }
+    const [y, m] = month.split("-").map(Number), blank = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
+    for (let d = 1; d <= new Date(Date.UTC(y, m, 0)).getUTCDate(); d++) {
+      const iso = `${month}-${String(d).padStart(2, "0")}`, n = iso < today ? 0 : on(iso).filter(e => !long(e)).length, b = make("button", iso === today ? "today" : "", String(d));
+      if (d === 1) b.style.gridColumnStart = blank + 1;
+      b.type = "button"; b.disabled = !n; b.dataset.day = iso; b.setAttribute("aria-pressed", iso === day);
+      b.setAttribute("aria-label", `${d} ${parts(iso).m}, ${n || "no"} ${n === 1 ? "event" : "events"}`);
+      if (n > 1) b.append(make("i", "", String(n)));
+      b.addEventListener("click", () => { day = day === iso ? "" : iso; render(); out.querySelector(`[data-day="${iso}"]`).focus(); });
+      grid.append(b);
+    }
+    const list = day ? on(day) : dated.filter(e => e.start.slice(0, 7) <= month && e.end.slice(0, 7) >= month && e.end >= today), ul = make("ul");
+    ul.append(...list.map(e => row(e)));
+    const p = day ? parts(day) : null;
+    out.append(bar, grid, make("h2", "", p ? `${p.day} ${p.d} ${p.m}` : `All of ${parts(month + "-01").m}`), list.length ? ul : make("p", "empty", "Nothing here this month. Try the next one."));
+  };
+  $("area").addEventListener("change", () => {
+    area = $("area").value; month = day = "";
+    try { localStorage.setItem("shuttlr-area", area); } catch {}
+    render();
+  });
+  document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => {
+    mode = b.dataset.mode; document.querySelectorAll("[data-mode]").forEach(x => x.setAttribute("aria-pressed", x === b)); render();
+  }));
 
   const start = async () => {
     try {
@@ -91,6 +146,9 @@
       b.addEventListener("click", start); p.append(b); $("list").replaceChildren(p);
       return;
     }
+    const areas = [...new Set(events.map(e => e.region))].filter(r => r !== "Several").sort();
+    if (!areas.includes(area)) area = "";
+    $("area").replaceChildren(new Option("All areas", ""), ...areas.map(r => new Option(r, r))); $("area").value = area;
     const types = ["All", ...new Set(events.map(e => e.type))];
     $("filters").replaceChildren(...types.map(t => {
       const b = make("button", "", t); b.type = "button"; b.setAttribute("aria-pressed", t === type);
@@ -109,6 +167,7 @@
   };
   $("find").addEventListener("input", () => {
     if ($("find").value.trim() && location.hash !== "#events") history.replaceState(null, "", "#events"), view(true);
+    month = day = "";
     render();
   });
   // Results are already showing: the button puts the keyboard away, or opens it if nothing's typed
@@ -135,7 +194,7 @@
       else SVG("path", { d: `M${x - 9} 21q-1-14 9-14t9 14q-9-7-18 0z`, fill: "#33241b" }, g);
     }
   };
-  const PLACES = [[/bush\s*fire|afrikaburn/i, "bushfire"], [/ultra|delicious/i, "ultra"], [/jazz/i, "jazz"], [/derby|cricket|rugby|marathon|cycle|july|match/i, "match"]];
+  const PLACES = [[/bush\s*fire|afrikaburn/i, "bushfire"], [/ultra|delicious|kunye|milk|purified|soundset|wav/i, "ultra"], [/jazz/i, "jazz"], [/derby|cricket|rugby|marathon|cycle|july|match/i, "match"]];
   const dress = (name, people, night) => {
     const hit = PLACES.find(([re]) => re.test(name)), place = hit ? hit[1] : "festival";
     if (scene.dataset.place !== place) { scene.dataset.place = place; scene.classList.remove("popped"); scene.getBoundingClientRect(); scene.classList.add("popped"); }
@@ -200,7 +259,7 @@
 
   /* Which screen is showing */
   const view = keep => {
-    const [name, ...rest] = location.hash.slice(1).split("/");
+    const [screen, ...rest] = location.hash.slice(1).split("/"), name = screen === "add" ? "ride" : screen;
     const now = document.querySelector(`[data-view="${CSS.escape(name)}"]`) ? name : "home";
     document.querySelectorAll("[data-view]").forEach(v => { v.hidden = v.dataset.view !== now; });
     document.querySelectorAll("[data-tab]").forEach(t => t.dataset.tab === now || (now === "ride" && t.dataset.tab === "events") ? t.setAttribute("aria-current", "page") : t.removeAttribute("aria-current"));
@@ -211,8 +270,9 @@
     if (now === "play") dress("", 3);
     if (now === "ride") {
       let text = ""; try { text = decodeURIComponent(rest.join("/")); } catch {}
-      if (text) f.event.value = text.slice(0, 120);
+      if (text) { f.event.value = text.slice(0, 120); f.event.dispatchEvent(new Event("input")); }
       document.querySelector("[data-form]").hidden = false; $("done").hidden = true;
+      if (screen === "add") form.dispatchEvent(new Event("addevent"));
       trip();
     }
     if (keep !== true) scrollTo(0, 0);

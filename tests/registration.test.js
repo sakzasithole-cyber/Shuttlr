@@ -17,6 +17,7 @@ const gs = vm.createContext({ console: { log() {}, error() {} },
   MailApp: { getRemainingDailyQuota() {}, sendEmail: (...a) => mail.push(a) },
   PropertiesService: { getScriptProperties: () => ({ getProperty: k => k === "ZEPTO_TOKEN" ? token : null }) },
   UrlFetchApp: { fetch: (url, o) => {
+    if (url === "https://shuttlr.co.za/app/events.json") return { getContentText: () => fs.readFileSync(path.join(root, "app/events.json"), "utf8") };
     assert.equal(url, "https://api.zeptomail.com/v1.1/email"); assert.equal(o.headers.Authorization, "Zoho-enczapikey secret");
     if (!mailDown) { const m = JSON.parse(o.payload); assert.equal(m.from.address, "info@shuttlr.co.za"); welcomes.push({ to: m.to[0].email_address.address, html: m.htmlbody }); }
     return { getResponseCode: () => mailDown ? 401 : 201, getContentText: () => "{}" };
@@ -119,8 +120,18 @@ const server = http.createServer((req, res) => {
     tabs.Riders.rows.push([new Date(), "'Early Bird", "'early@site.co.za", "", "'MTN Bushfire"]); gs.setup(); gs.setup();
     assert.deepEqual(welcomes.slice(3).map(w => w.to), ["d@example.com", "early@site.co.za"]); assert.match(welcomes[4].html, /Hi Early,[^]*for MTN Bushfire/);
     assert.equal(post({ ...rider, email: "a@x.co,b@y.co" }).ok, false); assert.equal(post({ ...rider, email: "a,b@y.co" }).ok, false);
-    // Every event in the app is one the email knows
-    for (const e of JSON.parse(fs.readFileSync(path.join(root, "app/events.json"))).events) assert.ok(gs.EVENTS.includes(e.name), e.name);
+
+    // Riders can add an event we don't have. Ones we do have never ask for more.
+    await page.goto(base + "/"); await page.waitForSelector("#events option", { state: "attached" });
+    const own = () => page.isVisible(".own"), settle = () => page.waitForTimeout(500);
+    for (const name of ["MTN Bushfire", "bushfire", "Cape Town Jazz Festival", "miguel", "Milk + Coo"]) { await page.fill("#event", name); await settle(); assert.equal(await own(), false, name); }
+    await page.fill("#event", "Paarl Potjie Fest"); await page.waitForSelector(".own:visible");
+    await page.fill("#from", "Paarl"); await page.fill("#name", "Sam"); await page.fill("#email", "sam@site.co.za"); await page.waitForTimeout(600); await page.check("#consent"); await send();
+    assert.equal(await page.getAttribute("#eventPlace", "aria-invalid"), "true");
+    await page.fill("#eventPlace", "Showgrounds, Paarl"); await page.fill("#eventDate", "2001-01-01"); await send(); assert.equal(await page.getAttribute("#eventDate", "aria-invalid"), "true");
+    await page.fill("#eventDate", "2099-05-01"); await send(); await page.waitForSelector("#done:visible"); assert.ok(await page.isVisible(".own-done"));
+    assert.equal(tabs.Riders.rows.at(-1)[4], "'NEW: Paarl Potjie Fest, Showgrounds, Paarl, 2099-05-01"); assert.equal(list.at(-1)[2], "");
+    await page.goto(base + "/"); await page.click("[data-add]"); assert.ok(await own()); await page.fill("#event", "AfrikaBurn"); await settle(); assert.equal(await own(), false);
 
     // Without an endpoint the form must never claim success
     endpoint = "";

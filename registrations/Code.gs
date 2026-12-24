@@ -15,10 +15,6 @@ var TRACKING = ['source', 'medium', 'campaign', 'referrer'];
 var TABS = { rider: 'Riders', operator: 'Operators' };
 var SITE = 'https://shuttlr.co.za';
 var FROM = 'info@shuttlr.co.za';
-// Only these names go into the welcome email, so nobody can use the form to send their own words
-var EVENTS = ['Soweto Derby', 'Cape Town Cycle Tour', 'Cape Town International Jazz Festival', 'Splashy Fen', 'Two Oceans Marathon',
-  'Delicious Festival', 'AfrikaBurn', 'Ultra Cape Town', 'Ultra Johannesburg', 'MTN Bushfire', 'Comrades Marathon', 'Cricket World Cup',
-  'National Arts Festival', 'Durban July'];
 
 /**
  * Run this from the editor after any change. It asks for permission, creates the tabs, puts
@@ -137,12 +133,23 @@ function listRows() {
   return last > 1 ? sheet.getRange(2, 1, last - 1, 6).getValues() : [];
 }
 
+/** Only names on our own events list go into the email, so nobody can use the form to send their own words. */
+function knownEvent(name) {
+  try {
+    var events = JSON.parse(UrlFetchApp.fetch(SITE + '/app/events.json').getContentText()).events;
+    return events.some(function (e) { return e.name === name; }) ? name : '';
+  } catch (err) {
+    console.error(err);
+    return '';
+  }
+}
+
 function addToList(data, joined) {
   var email = text(data.email).toLowerCase(), rows = listRows();
   if (rows.some(function (r) { return String(r[0]).toLowerCase() === email; })) return;
   var first = text(data.name).split(/\s+/)[0];
   first = /^[A-Za-z\u00C0-\u024F'\u2019-]{2,20}$/.test(first) ? first.charAt(0).toUpperCase() + first.slice(1) : '';
-  var event = EVENTS.indexOf(text(data.event)) < 0 ? '' : text(data.event);
+  var event = knownEvent(text(data.event));
   emailList().getRange(rows.length + 2, 1, 1, 6).setValues([["'" + email, first && "'" + first, event, joined, 'Subscribed', '']]);
 }
 

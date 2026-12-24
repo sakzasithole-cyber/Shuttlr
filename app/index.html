@@ -100,6 +100,10 @@
   </section>
 
   <section data-view="events" hidden>
+    <div class="look">
+      <label for="area" class="hide">Your area</label><select id="area"><option value="">All areas</option></select>
+      <div class="modes" role="group" aria-label="How to show events"><button type="button" data-mode="list" aria-pressed="true">List</button><button type="button" data-mode="calendar" aria-pressed="false">Calendar</button></div>
+    </div>
     <div class="filters" id="filters" role="group" aria-label="Type of event"></div>
     <p class="hide" id="count" role="status"></p>
     <div id="list"><p class="empty">Loading events…</p></div>
@@ -115,6 +119,12 @@
           <div class="field"><label for="from">From</label><input id="from" name="from" placeholder="Your suburb or town" autocomplete="address-level2" maxlength="100" required></div>
           <div class="field"><label for="event">To</label><input id="event" name="event" placeholder="Which event?" maxlength="120" autocomplete="off" required></div>
         </div>
+        <button type="button" class="add" data-add>Can't find your event? Add it</button>
+        <div class="own" hidden>
+          <p><b>We don't have this one yet.</b> Tell us where it is and we'll look into adding it.</p>
+          <div class="field"><label for="eventPlace">Where is it?</label><input id="eventPlace" name="eventPlace" placeholder="Venue and town" maxlength="120" required></div>
+          <div class="field"><label for="eventDate">Date <small>(if you know it)</small></label><input id="eventDate" name="eventDate" type="date"></div>
+        </div>
         <div class="field people"><label for="people">How many of you?</label><span><button type="button" id="less" aria-label="One less">−</button><input id="people" name="people" type="number" inputmode="numeric" min="1" max="60" value="1" required><button type="button" id="more" aria-label="One more">+</button></span></div>
         <div class="field"><label for="name">Name</label><input id="name" name="name" autocomplete="name" maxlength="100" required></div>
         <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" maxlength="200" required></div>
@@ -126,7 +136,7 @@
         <button class="go" type="submit">Join the waiting list</button>
       </form>
     </div>
-    <div class="done" id="done" tabindex="-1" hidden><h2>You're on the list</h2><p>We've saved your ride and will contact you when bookings open. You haven't paid anything.</p><a class="go" href="#rides">See my rides</a></div>
+    <div class="done" id="done" tabindex="-1" hidden><h2>You're on the list</h2><p class="own-done" hidden>Thanks for telling us about your event. We'll look into adding it.</p><p>We've saved your ride and will contact you when bookings open. You haven't paid anything.</p><a class="go" href="#rides">See my rides</a></div>
   </section>
 
   <section data-view="rides" hidden><h2>My rides</h2><div id="mine"></div></section>

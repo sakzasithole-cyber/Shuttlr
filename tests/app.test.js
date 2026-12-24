@@ -48,14 +48,14 @@ const server = http.createServer((req, res) => {
     await page.click(".next"); await page.click(".next"); await page.waitForSelector("#list .event:visible");
     await page.goto(base + "/app/#home"); await page.fill("#find", "eswatini"); assert.deepEqual(await names(), ["MTN Bushfire"]);
     await page.fill("#find", ""); await page.click("#filters button:text-is('Arts')");
-    assert.deepEqual(await names(), ["AfrikaBurn", "National Arts Festival"]);
+    assert.deepEqual(await names(), ["Comic Con Cape Town", "AfrikaBurn", "National Arts Festival"]);
     await page.click("#filters button:text-is('All')"); await page.fill("#find", "Oppi koppi");
     assert.equal(await page.getAttribute("#list a", "href"), "#ride/Oppi%20koppi");
 
     await page.fill("#find", ""); await page.click("#search button");
     assert.equal(await page.evaluate(() => document.activeElement.id), "find");
     await page.fill("#find", "durban"); await page.keyboard.press("Enter");
-    assert.notEqual(await page.evaluate(() => document.activeElement.id), "find"); assert.equal((await names()).length, 2);
+    assert.notEqual(await page.evaluate(() => document.activeElement.id), "find"); assert.equal((await names()).length, events.filter(e => /durban/i.test(e.name + e.place)).length);
 
     // The ride button goes to the form with the event filled in
     await page.fill("#find", "bushfire"); await page.click("#list .ride");
@@ -72,7 +72,26 @@ const server = http.createServer((req, res) => {
     await page.goto(base + "/app/?x#ride/MTN%20Bushfire"); await page.fill("#from", "Soweto"); await page.fill("#name", "T"); await page.fill("#email", "t@example.com"); await page.check("#consent");
     await page.click(".go[type=submit]"); await page.click("#done .go");
     assert.match(await page.textContent(".mine"), /MTN Bushfire.*1 person from Soweto/); assert.equal(sent.source, "app"); assert.equal(sent.type, "rider");
+    // Adding an event we don't have
+    await page.goto(base + "/app/#events"); await page.click('#list a[href="#add"]'); await page.waitForSelector(".own:visible");
+    await page.fill("#event", "Paarl Potjie Fest"); await page.fill("#eventPlace", "Paarl"); await page.fill("#from", "Soweto"); await page.fill("#name", "T"); await page.fill("#email", "t@example.com"); await page.check("#consent");
+    await page.click(".go[type=submit]"); await page.waitForSelector(".own-done:visible"); assert.equal(sent.event, "NEW: Paarl Potjie Fest, Paarl"); await page.click("#done .go"); assert.match(await page.textContent(".mine"), /^Paarl Potjie Fest1/);
+    await page.goto(base + "/app/?y#ride/Miguel%20Sun%20City"); await page.waitForTimeout(700); assert.ok(await page.isHidden(".own"));
     await page.click("[data-tab=play]"); await page.click("#play"); assert.ok(await page.isHidden("#over"));
+
+    // The calendar: choose an area, see the month, tap a day
+    page = await open("2026-12-24T10:00Z", { serviceWorkers: "block" }); await page.goto(base + "/app/#events");
+    await page.selectOption("#area", "KwaZulu-Natal"); await page.click("[data-mode=calendar]");
+    assert.equal(await page.textContent(".month h2"), "January 2027"); assert.deepEqual(await names(), ["Day One Fest"]);
+    assert.equal(await page.locator(".days button:enabled").count(), 1);
+    await page.selectOption("#area", "Gauteng"); for (let i = 0; i < 4; i++) await page.click('[aria-label="Next month"]');
+    assert.equal(await page.textContent(".month h2"), "May 2027"); assert.equal(await page.evaluate(() => document.querySelector(".days button").style.gridColumnStart), "6"); // 1 May 2027 is a Saturday
+    await page.click('[data-day="2027-05-01"]'); assert.deepEqual(await names(), ["Ultra Johannesburg"]);
+    await page.click('[data-day="2027-05-01"]'); assert.equal((await names()).length, 4);
+    await page.fill("#find", "derby"); assert.equal(await page.textContent(".month h2"), "March 2027");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.reload(); await page.waitForSelector("#list .event"); assert.equal(await page.inputValue("#area"), "Gauteng"); // remembered
+    await page.fill("#find", ""); assert.ok(!(await names()).includes("MTN Bushfire"));
 
     // Finished events go, running ones say so. 22:30 UTC is already the next day in South Africa.
     page = await open("2027-05-29T10:00Z", { serviceWorkers: "block" });
