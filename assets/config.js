@@ -9,7 +9,7 @@ window.SHUTTLR = {
   googleMapsKey: "",
 
   // Shown in the footer and on the privacy page once filled in.
-  contactEmail: "",
+  contactEmail: "info@shuttlr.co.za",
 
   // Full profile links, e.g. "https://www.instagram.com/yourname". Empty ones stay hidden.
   social: { Instagram: "", TikTok: "", Facebook: "", X: "", WhatsApp: "" }
