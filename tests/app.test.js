@@ -20,7 +20,9 @@ const server = http.createServer((req, res) => {
   const open = async (now, opts = {}) => {
     const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, ...opts });
     await ctx.route(u => !u.href.startsWith(base), r => r.fulfill({ contentType: "text/html", body: "official" }));
-    const page = await ctx.newPage(); page.setDefaultTimeout(6000); page.on("pageerror", e => assert.fail(e.message));
+    const page = await ctx.newPage(); page.setDefaultTimeout(6000);
+    // Never the real settings, so a test can't write to the real sheet
+    await page.route("**/assets/config.js", r => r.fulfill({ contentType: "text/javascript", body: 'window.SHUTTLR={endpoint:""}' })); page.on("pageerror", e => assert.fail(e.message));
     if (now) await page.clock.setFixedTime(new Date(now));
     await page.goto(base + "/app/"); await page.waitForSelector("#soon .event");
     return page;
