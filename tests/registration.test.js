@@ -4,17 +4,23 @@ const { chromium } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("assert");
 const root = path.join(__dirname, "..");
 
-const tabs = {}, mail = [], welcomes = []; let quota = 100, mailDown = false;
+const tabs = {}, mail = [], welcomes = []; let token = "Zoho-enczapikey secret", mailDown = false;
 const sheet = () => { const rows = []; return {
   rows, getLastRow: () => rows.length, setFrozenRows() {},
   getRange: (r, c, n, w = 1) => ({
     getValues: () => rows.slice(r - 1, r - 1 + n).map(x => x.slice(c - 1, c - 1 + w).map(v => String(v).replace(/^'/, ""))),
     setValues(v) { rows[r - 1] = rows[r - 1] || []; rows[r - 1].splice(c - 1, v[0].length, ...v[0]); return { setFontWeight() {} }; }
   }) }; };
-const gs = vm.createContext({ console,
+const gs = vm.createContext({ console: { log() {}, error() {} },
   SpreadsheetApp: { flush() {}, getActiveSpreadsheet: () => ({ getSheetByName: n => tabs[n], insertSheet: n => (tabs[n] = sheet()) }) },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-  MailApp: { getRemainingDailyQuota: () => quota, sendEmail: (...a) => { if (mailDown) throw new Error('mail'); (a.length > 1 ? mail : welcomes).push(a.length > 1 ? a : a[0]); } },
+  MailApp: { getRemainingDailyQuota() {}, sendEmail: (...a) => mail.push(a) },
+  PropertiesService: { getScriptProperties: () => ({ getProperty: k => k === "ZEPTO_TOKEN" ? token : null }) },
+  UrlFetchApp: { fetch: (url, o) => {
+    assert.equal(url, "https://api.zeptomail.com/v1.1/email"); assert.equal(o.headers.Authorization, "Zoho-enczapikey secret");
+    if (!mailDown) { const m = JSON.parse(o.payload); assert.equal(m.from.address, "info@shuttlr.co.za"); welcomes.push({ to: m.to[0].email_address.address, html: m.htmlbody }); }
+    return { getResponseCode: () => mailDown ? 401 : 201, getContentText: () => "{}" };
+  } },
   Session: { getEffectiveUser: () => ({ getEmail: () => "owner@example.com" }) },
   ContentService: { MimeType: { JSON: 1 }, createTextOutput: t => ({ setMimeType: () => t }) } });
 vm.runInContext(fs.readFileSync(path.join(root, "registrations/Code.gs"), "utf8"), gs);
@@ -101,14 +107,17 @@ const server = http.createServer((req, res) => {
     const list = tabs["Email list"].rows;
     assert.equal(list.length, 2); assert.equal(welcomes.length, 1);
     assert.deepEqual([welcomes[0].to, list[1][2], list[1][4], list[1][5]], ["thandi@example.com", "Ultra Cape Town", "Subscribed", "Sent"]);
-    assert.match(welcomes[0].body, /^Hi there,[^]*list for Ultra Cape Town\./); assert.doesNotMatch(welcomes[0].htmlBody, /IMPORT/);
+    assert.match(welcomes[0].html, /Hi there,[^]*list for Ultra Cape Town\./); assert.doesNotMatch(welcomes[0].html, /IMPORT/);
     post({ ...rider, email: "lebo@example.com", name: "lebo M", event: "WIN CASH http://bad.example" });
-    assert.match(welcomes[1].body, /^Hi Lebo,\n\nWelcome to the Shuttlr family\. You're on the waiting list\.\n/); assert.doesNotMatch(welcomes[1].htmlBody, /bad\.example/);
-    // Over the daily limit the rider is still saved, and the email goes out later
-    quota = 10; assert.equal(post({ ...rider, email: "c@example.com" }).ok, true); assert.equal(welcomes.length, 2);
-    quota = 100; list[1][4] = "Stopped"; list[1][5] = ""; post({ ...rider, email: "THANDI@example.com" });
+    assert.match(welcomes[1].html, /Hi Lebo,<\/p>[^]*You're on the waiting list\.</); assert.doesNotMatch(welcomes[1].html, /bad\.example/);
+    // Before the token is added the rider is still saved, and the email goes out later
+    token = null; assert.equal(post({ ...rider, email: "c@example.com" }).ok, true); assert.equal(welcomes.length, 2);
+    token = "secret"; list[1][4] = "Stopped"; list[1][5] = ""; post({ ...rider, email: "THANDI@example.com" });
     assert.deepEqual(welcomes.map(w => w.to), ["thandi@example.com", "lebo@example.com", "c@example.com"]);
     mailDown = true; assert.equal(post({ ...rider, email: "d@example.com" }).ok, true); assert.equal(list.at(-1)[5], "Failed"); mailDown = false;
+    // Running setup again retries failures and picks up riders from before the email list, but never test rows
+    tabs.Riders.rows.push([new Date(), "'Early Bird", "'early@site.co.za", "", "'MTN Bushfire"]); gs.setup(); gs.setup();
+    assert.deepEqual(welcomes.slice(3).map(w => w.to), ["d@example.com", "early@site.co.za"]); assert.match(welcomes[4].html, /Hi Early,[^]*for MTN Bushfire/);
     assert.equal(post({ ...rider, email: "a@x.co,b@y.co" }).ok, false); assert.equal(post({ ...rider, email: "a,b@y.co" }).ok, false);
     // Every event in the app is one the email knows
     for (const e of JSON.parse(fs.readFileSync(path.join(root, "app/events.json"))).events) assert.ok(gs.EVENTS.includes(e.name), e.name);

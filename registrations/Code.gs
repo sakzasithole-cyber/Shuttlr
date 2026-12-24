@@ -14,17 +14,32 @@ var REQUIRED = {
 var TRACKING = ['source', 'medium', 'campaign', 'referrer'];
 var TABS = { rider: 'Riders', operator: 'Operators' };
 var SITE = 'https://shuttlr.co.za';
+var FROM = 'info@shuttlr.co.za';
 // Only these names go into the welcome email, so nobody can use the form to send their own words
 var EVENTS = ['Soweto Derby', 'Cape Town Cycle Tour', 'Cape Town International Jazz Festival', 'Splashy Fen', 'Two Oceans Marathon',
   'Delicious Festival', 'AfrikaBurn', 'Ultra Cape Town', 'Ultra Johannesburg', 'MTN Bushfire', 'Comrades Marathon', 'Cricket World Cup',
   'National Arts Festival', 'Durban July'];
 
-/** Run this once from the editor. It creates the tabs and asks for permission. */
+/**
+ * Run this from the editor after any change. It asks for permission, creates the tabs, puts
+ * riders who joined earlier on the email list, and sends or retries their welcome emails.
+ */
 function setup() {
-  sheetFor('rider');
   sheetFor('operator');
-  emailList();
   MailApp.getRemainingDailyQuota();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var riders = sheetFor('rider'), last = riders.getLastRow();
+    (last > 1 ? riders.getRange(2, 1, last - 1, 5).getValues() : []).forEach(function (r) {
+      if (!/@example\.com$/i.test(r[2])) addToList({ name: r[1], email: r[2], event: r[4] }, r[0]);
+    });
+    listRows().forEach(function (r, i) { if (r[5] === 'Failed') emailList().getRange(i + 2, 6, 1, 1).setValues([['']]); });
+    var count = sendWelcomes(100);
+    console.log('Setup finished. Welcome emails sent: ' + count.sent + ', failed: ' + count.failed);
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function doGet() {
@@ -110,29 +125,53 @@ function tab(name, head) {
  */
 function welcome(data) {
   try {
-    var sheet = emailList(), last = sheet.getLastRow(), email = text(data.email).toLowerCase();
-    var rows = last > 1 ? sheet.getRange(2, 1, last - 1, 6).getValues() : [];
-    if (!rows.some(function (r) { return String(r[0]).toLowerCase() === email; })) {
-      var first = text(data.name).split(/\s+/)[0];
-      first = /^[A-Za-z\u00C0-\u024F'\u2019-]{2,20}$/.test(first) ? first.charAt(0).toUpperCase() + first.slice(1) : '';
-      var event = EVENTS.indexOf(text(data.event)) < 0 ? '' : text(data.event);
-      var row = [email, first, event, new Date(), 'Subscribed', ''];
-      sheet.getRange(last + 1, 1, 1, 6).setValues([["'" + email, first && "'" + first, event, row[3], row[4], '']]);
-      rows.push(row);
-    }
-    // Google limits emails per day. Anyone missed is picked up by later sign-ups.
-    var sent = 0;
-    for (var i = 0; i < rows.length && sent < 3; i++) {
-      if (rows[i][4] !== 'Subscribed' || rows[i][5]) continue;
-      if (MailApp.getRemainingDailyQuota() <= 10) break; // kept for operator alerts
-      sent++;
-      var result = 'Sent';
-      try { MailApp.sendEmail(welcomeEmail(rows[i][0], rows[i][1], rows[i][2])); } catch (err) { console.error(err); result = 'Failed'; }
-      sheet.getRange(i + 2, 6, 1, 1).setValues([[result]]);
-    }
+    addToList(data, new Date());
+    sendWelcomes(3);
   } catch (err) {
     console.error(err);
   }
+}
+
+function listRows() {
+  var sheet = emailList(), last = sheet.getLastRow();
+  return last > 1 ? sheet.getRange(2, 1, last - 1, 6).getValues() : [];
+}
+
+function addToList(data, joined) {
+  var email = text(data.email).toLowerCase(), rows = listRows();
+  if (rows.some(function (r) { return String(r[0]).toLowerCase() === email; })) return;
+  var first = text(data.name).split(/\s+/)[0];
+  first = /^[A-Za-z\u00C0-\u024F'\u2019-]{2,20}$/.test(first) ? first.charAt(0).toUpperCase() + first.slice(1) : '';
+  var event = EVENTS.indexOf(text(data.event)) < 0 ? '' : text(data.event);
+  emailList().getRange(rows.length + 2, 1, 1, 6).setValues([["'" + email, first && "'" + first, event, joined, 'Subscribed', '']]);
+}
+
+/** Sends up to `most` waiting emails. Without a ZeptoMail token they simply keep waiting. */
+function sendWelcomes(most) {
+  var token = text(PropertiesService.getScriptProperties().getProperty('ZEPTO_TOKEN')).replace(/^Zoho-enczapikey\s*/i, '');
+  var count = { sent: 0, failed: 0 };
+  if (!token) { console.log('No ZEPTO_TOKEN yet, so no welcome emails were sent.'); return count; }
+  var sheet = emailList(), rows = listRows();
+  for (var i = 0; i < rows.length && count.sent + count.failed < most; i++) {
+    if (rows[i][4] !== 'Subscribed' || rows[i][5]) continue;
+    var ok = false;
+    try { ok = sendEmail(token, welcomeEmail(rows[i][0], rows[i][1], rows[i][2])); } catch (err) { console.error(err); }
+    count[ok ? 'sent' : 'failed']++;
+    sheet.getRange(i + 2, 6, 1, 1).setValues([[ok ? 'Sent' : 'Failed']]);
+    SpreadsheetApp.flush();
+  }
+  return count;
+}
+
+function sendEmail(token, mail) {
+  var res = UrlFetchApp.fetch('https://api.zeptomail.com/v1.1/email', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { Authorization: 'Zoho-enczapikey ' + token },
+    payload: JSON.stringify({ from: { address: FROM, name: 'Shuttlr' }, to: [{ email_address: { address: mail.to } }], subject: mail.subject, htmlbody: mail.html })
+  });
+  var ok = res.getResponseCode() >= 200 && res.getResponseCode() < 300;
+  if (!ok) console.error('ZeptoMail said ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 500));
+  return ok;
 }
 
 function welcomeEmail(to, first, event) {
@@ -155,8 +194,7 @@ function welcomeEmail(to, first, event) {
     '<p style="margin:24px 0"><a href="' + link.replace('&', '&amp;') + '" style="background:#17191c;color:#ffffff;text-decoration:none;font-weight:bold;padding:14px 24px;border-radius:8px;display:inline-block">See what&#39;s coming up</a></p>' +
     p(bye + '<br><b>' + from + '</b>') + '</td></tr>' +
     '<tr><td style="padding:16px 28px 26px;border-top:1px solid #e3e4e6;font-size:13px;color:#53575e">' + small + '</td></tr></table></div>';
-  return { to: to, name: 'Shuttlr', subject: "Hoot hoot! You're on the Shuttlr list", htmlBody: html,
-    body: [hi].concat(lines, ["See what's coming up: " + link, bye + '\n' + from, small]).join('\n\n') };
+  return { to: to, subject: "Hoot hoot! You're on the Shuttlr list", html: html };
 }
 
 /** Emails whoever owns the script. A mail failure never loses the registration. */
