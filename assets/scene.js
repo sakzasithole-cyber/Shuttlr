@@ -31,7 +31,7 @@
 
   const places = [
     [/bush\s*fire/i, "bushfire"], [/ultra|electronic|edm|techno|house|kunye|milk|purified|soundset|wav/i, "ultra"], [/jazz/i, "jazz"],
-    [/derby|match|rugby|soccer|football|cricket|bok|chiefs|pirates|bafana|proteas/i, "match"]
+    [/derby|match|rugby|soccer|football|cricket|bok|chiefs|pirates|bafana|proteas|sa20|\bv\b/i, "match"]
   ];
   const setPlace = (name = event.value) => {
     const found = places.find(([re]) => re.test(name));

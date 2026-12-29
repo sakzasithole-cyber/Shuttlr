@@ -11,6 +11,8 @@
     bike: `<g fill="none" ${K}><circle cx="17" cy="41" r="11" fill="#fff"/><circle cx="47" cy="41" r="11" fill="#fff"/><path d="M17 41l9-19h15l6 19M26 22l7 19H17M33 41l8-19M22 18h8M41 22l-2-7h7"/></g>`,
     run: `<path d="M12 56V8" ${K}/><path d="M13 10h40v27H13z" fill="#fff" ${K}/><path d="M13 10h10v9H13zM33 10h10v9H33zM23 19h10v9H23zM43 19h10v9H43zM13 28h10v9H13zM33 28h10v9H33z" fill="#17191c"/>`,
     food: `<path d="M12 24h40l-5 30H17z" fill="#fff" ${K}/><path d="M22 24l3 30M42 24l-3 30" stroke="#d9442b" stroke-width="5"/><path d="M12 24q0-9 10-9 4-8 12-5 8-3 10 5 9 0 8 9z" fill="#d9442b" ${K}/>`,
+    rugby: `<g transform="rotate(-35 32 32)"><ellipse cx="32" cy="32" rx="25" ry="15" fill="#fff" ${K}/><path d="M20 32h24M25 28v8M32 28v8M39 28v8" ${K}/></g>`,
+    flag: `<path d="M14 56V10" ${K}/><path d="M14 11h38v26H14z" fill="#fff" ${K}/><path d="M14 11h9.500v8.700H14zM33 11h9.500v8.700H33zM23.500 19.700H33v8.600h-9.500zM42.500 19.700H52v8.600h-9.500zM14 28.300h9.500V37H14zM33 28.300h9.500V37H33z" fill="#17191c"/>`,
     cricket: `<path d="M34 55V20M42 55V20M50 55V20M33 18h18" ${K}/><path d="M10 48l17-24 7 5-17 24z" fill="#fff" ${K}/><path d="M30 26l8-12" ${K} stroke-width="5"/><circle cx="14" cy="16" r="6" fill="#d9442b" ${K}/>`,
     mic: `<path d="M27 32L12 54q-3 3-5 1t1-5l19-18" fill="#d9442b" ${K}/><circle cx="38" cy="22" r="15" fill="#fff" ${K}/><path d="M27 12l22 21M38 7l14 14M25 21l14 15" ${K} stroke-width="2"/>`,
     golf: `<path d="M28 52V8" ${K}/><path d="M28 9l24 9-24 9z" fill="#d9442b" ${K}/><path d="M8 55q20-9 48 0z" fill="#3f7a5f" ${K}/><circle cx="44" cy="48" r="5" fill="#fff" ${K}/>`,
@@ -194,7 +196,7 @@
       else SVG("path", { d: `M${x - 9} 21q-1-14 9-14t9 14q-9-7-18 0z`, fill: "#33241b" }, g);
     }
   };
-  const PLACES = [[/bush\s*fire|afrikaburn/i, "bushfire"], [/ultra|delicious|kunye|milk|purified|soundset|wav/i, "ultra"], [/jazz/i, "jazz"], [/derby|cricket|rugby|marathon|cycle|july|match/i, "match"]];
+  const PLACES = [[/bush\s*fire|afrikaburn/i, "bushfire"], [/ultra|delicious|kunye|milk|purified|soundset|wav/i, "ultra"], [/jazz/i, "jazz"], [/derby|cricket|rugby|marathon|cycle|july|match|sa20|\bv\b/i, "match"]];
   const dress = (name, people, night) => {
     const hit = PLACES.find(([re]) => re.test(name)), place = hit ? hit[1] : "festival";
     if (scene.dataset.place !== place) { scene.dataset.place = place; scene.classList.remove("popped"); scene.getBoundingClientRect(); scene.classList.add("popped"); }
