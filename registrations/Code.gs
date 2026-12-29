@@ -54,6 +54,7 @@ function doPost(e) {
     var lock = LockService.getScriptLock();
     lock.waitLock(15000);
     try {
+      if (tooMany(data)) return reply({ ok: false, error: 'Busy' });
       save(data);
       if (data.type === 'rider') welcome(data);
     } finally {
@@ -65,6 +66,23 @@ function doPost(e) {
   }
   if (data.type === 'operator') notifyOwner(data);
   return reply({ ok: true });
+}
+
+/**
+ * Slows down bots. Google doesn't tell us who is sending, so the limits are on everyone together
+ * (60 a minute) and on each email address (5 an hour). The site keeps what people typed, so they can try again.
+ */
+function tooMany(data) {
+  return overLimit('all', 60, 60) || overLimit(text(data.email).toLowerCase().slice(0, 100), 5, 3600);
+}
+
+/** Counts one more use of `key` in the current stretch of time, or says the limit has been reached. */
+function overLimit(key, most, seconds) {
+  var cache = CacheService.getScriptCache(), slot = key + '|' + Math.floor(Date.now() / 1000 / seconds);
+  var count = Number(cache.get(slot)) || 0;
+  if (count >= most) return true;
+  cache.put(slot, String(count + 1), seconds);
+  return false;
 }
 
 function problemWith(data) {
@@ -161,6 +179,8 @@ function sendWelcomes(most) {
   var sheet = emailList(), rows = listRows();
   for (var i = 0; i < rows.length && count.sent + count.failed < most; i++) {
     if (rows[i][4] !== 'Subscribed' || rows[i][5]) continue;
+    // At most 100 an hour. The rest wait, and go out as more people join or when setup is run.
+    if (overLimit('welcome', 100, 3600)) break;
     var ok = false;
     try { ok = sendEmail(token, welcomeEmail(rows[i][0], rows[i][1], rows[i][2])); } catch (err) { console.error(err); }
     count[ok ? 'sent' : 'failed']++;

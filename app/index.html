@@ -18,6 +18,7 @@
 <script src="/assets/config.js" defer></script>
 <script src="/assets/site.js" defer></script>
 <script src="/assets/places.js" defer></script>
+<script src="/app/map.js" defer></script>
 <script src="/app/app.js" defer></script>
 <script src="/assets/game.js" defer></script>
 </head>
@@ -102,7 +103,7 @@
   <section data-view="events" hidden>
     <div class="look">
       <label for="area" class="hide">Your area</label><select id="area"><option value="">All areas</option></select>
-      <div class="modes" role="group" aria-label="How to show events"><button type="button" data-mode="list" aria-pressed="true">List</button><button type="button" data-mode="calendar" aria-pressed="false">Calendar</button></div>
+      <div class="modes" role="group" aria-label="How to show events"><button type="button" data-mode="list" aria-pressed="true">List</button><button type="button" data-mode="calendar" aria-pressed="false">Calendar</button><button type="button" data-mode="map" aria-pressed="false" hidden>Map</button></div>
     </div>
     <div class="filters" id="filters" role="group" aria-label="Type of event"></div>
     <p class="hide" id="count" role="status"></p>

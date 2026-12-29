@@ -92,7 +92,7 @@ header { transition: background .4s; } header.night { background: #3b4d8c; } hea
 @keyframes sit { from { transform: translateY(40px); } }
 @keyframes beat { from { transform: scaleY(.72); } }
 @keyframes bob { to { transform: translateY(-14px); } }
-canvas { display: block; width: 100%; height: 320px; border: 3px solid var(--ink); border-radius: 6px; touch-action: manipulation; cursor: pointer; }
+#road { display: block; width: 100%; height: 320px; border: 3px solid var(--ink); border-radius: 6px; touch-action: manipulation; cursor: pointer; }
 .over { position: absolute; left: 24px; top: 24px; right: 24px; max-width: 480px; background: #fff; border: 3px solid var(--ink); border-radius: 6px; padding: 20px; }
 .over[hidden] { display: none; } .over p { font-weight: 700; margin-bottom: 14px; }
 .over div { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -130,3 +130,13 @@ button:active, .ride:active, .go:active, .btn:active { transform: scale(.96); } 
 .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 4px; } .days span { text-align: center; font-size: .85rem; color: var(--soft); padding: 4px 0; }
 .days button { position: relative; border: 2px solid transparent; border-radius: 10px; min-height: 46px; padding: 0; background: var(--taxi); } .days button:disabled { background: none; color: var(--soft); font-weight: 400; cursor: default; }
 .days .today { border-color: var(--ink); } .days [aria-pressed=true] { background: var(--ink); color: var(--taxi); } .days i { position: absolute; right: 2px; top: 1px; font: 700 .7rem Overpass, Arial, sans-serif; min-width: 15px; border-radius: 99px; background: #d9442b; color: #fff; }
+
+/* The map. It appears once there's a Google Maps key. */
+.modes [hidden] { display: none; }
+.map { position: relative; margin-top: 12px; height: min(56vh, 440px); min-height: 300px; border: 2px solid var(--ink); border-radius: var(--r); overflow: hidden; background: var(--fill); } .map[hidden] { display: none; }
+.map > div:first-child { position: absolute; inset: 0; }
+.pins { position: absolute; } .pins .pin { position: absolute; width: 44px; height: 50px; margin: -48px 0 0 -22px; padding: 0; border: 0; background: none; min-height: 0; cursor: pointer; }
+.pin::before { content: ""; box-sizing: border-box; position: absolute; left: 4px; top: 4px; width: 36px; height: 36px; background: var(--taxi); border: 3px solid var(--ink); border-radius: 50% 50% 50% 4px; transform: rotate(-45deg); }
+.pin span { position: absolute; left: 4px; top: 5px; width: 36px; height: 36px; display: grid; place-items: center; font: 850 1rem/1 Overpass, Arial, sans-serif; }
+.pin[aria-pressed=true] { z-index: 2; } .pin[aria-pressed=true]::before { background: var(--ink); } .pin[aria-pressed=true] span { color: var(--taxi); }
+.tip { margin: 12px 0 0; color: var(--soft); } .directions { display: inline-block; font-weight: 650; padding: 6px 0; } #list h2:focus { outline: none; }

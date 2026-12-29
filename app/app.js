@@ -66,6 +66,7 @@
     out.replaceChildren();
     $("count").textContent = `${shown.length} ${shown.length === 1 ? "event" : "events"}`;
     if (mode === "calendar" && shown.some(e => e.start)) return calendar(shown, out);
+    if (mode === "map" && shown.length) return showMap(shown, out, row);
     const groups = new Map();
     for (const e of shown) {
       const key = !e.start ? "Dates to be announced" : e.start < today ? "On now" : `${parts(e.start).m} ${parts(e.start).y}`;

@@ -11,8 +11,10 @@ const sheet = () => { const rows = []; return {
     getValues: () => rows.slice(r - 1, r - 1 + n).map(x => x.slice(c - 1, c - 1 + w).map(v => String(v).replace(/^'/, ""))),
     setValues(v) { rows[r - 1] = rows[r - 1] || []; rows[r - 1].splice(c - 1, v[0].length, ...v[0]); return { setFontWeight() {} }; }
   }) }; };
+let cache = {};
 const gs = vm.createContext({ console: { log() {}, error() {} },
   SpreadsheetApp: { flush() {}, getActiveSpreadsheet: () => ({ getSheetByName: n => tabs[n], insertSheet: n => (tabs[n] = sheet()) }) },
+  CacheService: { getScriptCache: () => ({ get: k => cache[k] ?? null, put: (k, v) => { cache[k] = v; } }) },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
   MailApp: { getRemainingDailyQuota() {}, sendEmail: (...a) => mail.push(a) },
   PropertiesService: { getScriptProperties: () => ({ getProperty: k => k === "ZEPTO_TOKEN" ? token : null }) },
@@ -119,6 +121,13 @@ const server = http.createServer((req, res) => {
     // Running setup again retries failures and picks up riders from before the email list, but never test rows
     tabs.Riders.rows.push([new Date(), "'Early Bird", "'early@site.co.za", "", "'MTN Bushfire"]); gs.setup(); gs.setup();
     assert.deepEqual(welcomes.slice(3).map(w => w.to), ["d@example.com", "early@site.co.za"]); assert.match(welcomes[4].html, /Hi Early,[^]*for MTN Bushfire/);
+    // Bots are slowed down: 5 an hour for one address, 60 a minute altogether, 100 welcome emails an hour
+    cache = {}; const saves = () => tabs.Riders.rows.length, rowsBefore = saves(), sentBefore = welcomes.length;
+    for (let i = 0; i < 8; i++) assert.equal(post({ ...rider, email: "flood@example.com" }).ok, i < 5);
+    let through = 5; for (let i = 0; i < 70; i++) through += post({ ...rider, email: `bot${i}@example.com` }).ok;
+    assert.ok(through >= 57 && through <= 120); assert.equal(saves(), rowsBefore + through); // refused tries count too; more only if the minute turned over
+    for (let i = 0; i < 3; i++) { for (const k in cache) if (k.startsWith("all")) delete cache[k]; for (let j = 0; j < 50; j++) post({ ...rider, email: `late${i}-${j}@example.com` }); }
+    assert.equal(welcomes.length - sentBefore, 100); assert.equal(list.at(-1)[5], ""); cache = {};
     assert.equal(post({ ...rider, email: "a@x.co,b@y.co" }).ok, false); assert.equal(post({ ...rider, email: "a,b@y.co" }).ok, false);
 
     // Riders can add an event we don't have. Ones we do have never ask for more.

@@ -5,6 +5,7 @@ The registration site for shuttlr.co.za. It's plain HTML, CSS and JavaScript wit
 - `index.html`: riders
 - `operators/`: a short "Drive with us" page, and `operators/register/` with the costs and the form
 - `app/`: the events app. Edit `app/events.json` to add or change events
+- `app/map.js` and `app/venues.json`: the event map and where each venue is
 - `app/bookings.js`: the booking and payment rules, not connected to a payment company yet
 - `app/demo/`: a click-through of those rules with pretend money
 - `privacy/`: privacy notice
@@ -28,19 +29,21 @@ Each new rider is added once to the "Email list" tab and gets a welcome email. I
 
 Google emails you each time an operator registers. If you change `Code.gs` later, use **Deploy > Manage deployments > Edit > New version** so the URL stays the same.
 
-## Turn on place suggestions
+## Turn on the map and place suggestions
 
-This is optional. Google suggests suburbs and towns as people type. Without a key the field is a plain text box.
+This is optional. With a Google key, the Events tab in the app gets a **Map** button and Google suggests suburbs and towns as people type. Without one, the button is hidden and the field is a plain text box.
 
-1. In [Google Cloud](https://console.cloud.google.com/), create a project and link a billing account. Google gives 10,000 free lookups a month (December 2026) and charges after that.
-2. Under **APIs & Services > Library**, enable **Places API (New)**.
+1. In [Google Cloud](https://console.cloud.google.com/), create a project and link a billing account. Google gives a free monthly amount for each, about 10,000 map views and 10,000 lookups (December 2026), and charges after that. Check the current prices first.
+2. Under **APIs & Services > Library**, enable **Maps JavaScript API** and **Places API (New)**.
 3. Under **Credentials**, create an API key and restrict it before using it:
    - Application restrictions: **Websites**, adding `https://shuttlr.co.za/*`
-   - API restrictions: **Places API (New)** only
-4. Under the API's **Quotas**, set a daily limit of about 300 requests to stay inside the free amount. Set a budget alert too.
+   - API restrictions: **Maps JavaScript API** and **Places API (New)** only
+4. Under each API's **Quotas**, set a daily limit of about 300 (map loads, and autocomplete requests) to stay inside the free amount. Set a budget alert too.
 5. Paste the key into `googleMapsKey` in `assets/config.js`.
 
 ## Events in the app
+
+The map finds a venue by looking up the event's `place` in `app/venues.json` (latitude, longitude, from OpenStreetMap). For a new venue, add it there with exactly the same wording. Events without one are listed under "Not on the map".
 
 Each event in `app/events.json` has a name, `start` and `end` dates (year-month-day), place, region, type, icon and official site (`https://` only). If there are no dates yet, leave them out and use `when`, e.g. "Usually early July". Events disappear the day after they end. Dates were last checked on 29 December 2026.
 

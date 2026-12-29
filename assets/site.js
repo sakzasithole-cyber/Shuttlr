@@ -186,7 +186,7 @@
       form.dispatchEvent(new CustomEvent("registered", { detail: { ...data, event } }));
     } catch (err) {
       console.error("Registration failed:", err);
-      status.textContent = "We couldn't confirm your registration. Check your connection and try again. Your details are still filled in.";
+      status.textContent = err.message === "Busy" ? "Lots of people are signing up right now. Wait a minute, then try again. Your details are still filled in." : "We couldn't confirm your registration. Check your connection and try again. Your details are still filled in.";
     } finally {
       clearTimeout(timer);
       button.disabled = false;
