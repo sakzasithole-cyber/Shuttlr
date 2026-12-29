@@ -83,3 +83,22 @@ test("a complaint after 12 hours is too late, and the shuttle is paid once", asy
   const s = setup(), x = await s.ask(); await s.b.confirm(x.id); s.pass(122); await refused(s.b.complain(x.id)); await s.b.tidy();
   assert.deepEqual([x.money, s.calls.filter(c => c[0] === "payout").length], ["paid out", 1]);
 });
+test("a driver or vehicle can only be swapped for an approved one, and riders are told", async () => {
+  const told = []; let time = 0, down = false;
+  const ok = { approved: true, expires: 500 * HOUR }, pay = async () => ({ hold: "h" });
+  const trip = { seats: 10, price: 25000, departs: 100 * HOUR, ends: 110 * HOUR, operator: "op", driver: "d1", vehicle: "v1" };
+  const fleet = new Map([["op", { drivers: new Map([["d1", ok], ["d2", ok], ["unchecked", { ...ok, approved: false }], ["lapsing", { ...ok, expires: 105 * HOUR }]]),
+    vehicles: new Map([["v1", { ...ok, seats: 10 }], ["v2", { ...ok, seats: 6 }], ["tiny", { ...ok, seats: 3 }]]) }], ["other", { drivers: new Map([["d9", ok]]), vehicles: new Map() }]]);
+  const b = createBookings({ trips: new Map([["t", trip]]), fleet, now: () => time, notify: async x => { if (down) throw new Error("down"); told.push(x); },
+    payments: { hold: pay, capture: pay, release: pay, refund: pay, payout: pay } });
+  const ask = rider => b.request({ tripId: "t", rider, seats: 2 }), swap = x => b.swap({ tripId: "t", operator: "op", ...x });
+  const thandi = await ask("Thandi"); await ask("Sam"); const gone = await ask("Gone"); await b.confirm(thandi.id); await b.cancel(gone.id);
+  for (const x of [{ driver: "unchecked" }, { driver: "lapsing" }, { driver: "stranger" }, { driver: "d9" }, { vehicle: "tiny" }, { vehicle: "nope" }, {}, { driver: "d1" }, { operator: "other", driver: "d9" }]) await refused(swap(x));
+  assert.deepEqual([trip.driver, trip.vehicle, told.length], ["d1", "v1", 0]);
+  await swap({ driver: "d2", vehicle: "v2" });
+  assert.deepEqual(told.map(x => [x.rider, x.driver, x.vehicle]), [["Thandi", "d2", "v2"], ["Sam", "d2", "v2"]]);
+  assert.equal(b.seatsLeft("t"), 2); // the new vehicle is smaller
+  down = true; await swap({ driver: "d1" }); assert.equal(told.length, 2);
+  down = false; await b.tidy(); await b.tidy(); assert.deepEqual(told.slice(2).map(x => x.driver), ["d1", "d1"]);
+  time = 100 * HOUR; await refused(swap({ driver: "d2" }));
+});

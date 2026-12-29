@@ -9,6 +9,9 @@
 //   complain  up to 12 hours after the ride ends: escrow is held until Shuttlr settles it
 //   12 hours after the ride ends with no complaint: escrow pays the shuttle, less commission
 //   refund    the ride didn't happen, or a complaint was upheld: escrow goes back to the rider
+//
+//   swap      before the shuttle leaves, only to a driver and vehicle of the same operator that
+//             Shuttlr has approved and whose papers last past the ride. Every rider is told.
 export const CONFIRM_MS = 12 * 3600e3;
 export const COMPLAIN_MS = 12 * 3600e3;
 export const FREE_CANCEL_MS = 24 * 3600e3;
@@ -20,14 +23,14 @@ const HOLDS_SEATS = ["requested", "confirmed", "disputed", "fulfilled"];
 export class BookingError extends Error {}
 const refuse = msg => { throw new BookingError(msg); };
 
-export function createBookings({ trips, payments, now = Date.now, bookings = new Map() }) {
+export function createBookings({ trips, payments, now = Date.now, bookings = new Map(), fleet = new Map(), notify }) {
   // One change at a time, so two people can't get the last seat and an answer can't
   // cross with the 12-hour limit. A database needs to give the same guarantee.
   let queue = Promise.resolve();
   const oneAtATime = fn => { const run = queue.then(fn); queue = run.catch(() => {}); return run; };
   const find = id => bookings.get(id) || refuse("We can't find that booking.");
-  const seatsLeft = tripId => trips.get(tripId).seats -
-    [...bookings.values()].filter(b => b.tripId === tripId && HOLDS_SEATS.includes(b.status)).reduce((n, b) => n + b.seats, 0);
+  const seatsTaken = tripId => [...bookings.values()].filter(b => b.tripId === tripId && HOLDS_SEATS.includes(b.status)).reduce((n, b) => n + b.seats, 0);
+  const seatsLeft = tripId => trips.get(tripId).seats - seatsTaken(tripId);
 
   // Money going back or out must not be lost if the payment company is down: it stays
   // marked as owed, and tidy() tries again. The booking id lets them ignore repeats.
@@ -105,14 +108,41 @@ export function createBookings({ trips, payments, now = Date.now, bookings = new
     return refundAll(b, "refunded");
   });
 
-  // Run every few minutes: ends unanswered requests, pays for finished rides and retries money still owed
+  // Each rider needs to know who's coming. A message that fails stays marked, and tidy() tries again.
+  const tell = async b => {
+    try { await notify({ id: b.id, rider: b.rider, ...b.news }); delete b.news; } catch (err) { b.lastError = String(err.message || err); }
+  };
+  // `fleet` lists each operator's drivers and vehicles: { drivers: Map, vehicles: Map }, each entry
+  // with `approved`, `expires` (when its first document runs out) and, for vehicles, `seats`.
+  const swap = ({ tripId, operator, driver, vehicle }) => oneAtATime(async () => {
+    const trip = trips.get(tripId);
+    if (!trip || trip.operator !== operator) refuse("We can't find that shuttle.");
+    if (!notify) throw new Error("Riders can't be told about a swap, so it isn't allowed.");
+    if (now() >= trip.departs) refuse("That shuttle has already left.");
+    const next = { driver: driver ?? trip.driver, vehicle: vehicle ?? trip.vehicle };
+    if (next.driver === trip.driver && next.vehicle === trip.vehicle) refuse("That driver and vehicle are already on this trip.");
+    const listed = (kind, id) => {
+      const x = fleet.get(operator)?.[kind].get(id);
+      if (!x?.approved || !(x.expires > trip.ends)) refuse(`Choose a ${kind.slice(0, -1)} that Shuttlr has approved, with papers that are still valid.`);
+      return x;
+    };
+    listed("drivers", next.driver);
+    const { seats } = listed("vehicles", next.vehicle);
+    if (!(seats >= seatsTaken(tripId))) refuse("That vehicle doesn't have enough seats for everyone who has booked.");
+    Object.assign(trip, next, { seats: Math.min(trip.seats, seats) });
+    for (const b of bookings.values()) if (b.tripId === tripId && ["requested", "confirmed"].includes(b.status)) { b.news = { ...next }; await tell(b); }
+    return trip;
+  });
+
+  // Run every few minutes: ends unanswered requests, pays for finished rides, and retries messages and money still owed
   const tidy = () => oneAtATime(async () => {
     for (const b of bookings.values()) {
+      if (b.news) await tell(b);
       if (b.status === "requested" && now() >= b.confirmBy) await release(b, "expired");
       else if (b.status === "confirmed" && now() >= complainBy(b)) await pay(b);
       else if (b.owed.length) await settle(b);
     }
   });
 
-  return { request, confirm, decline, cancel, complain, payShuttle, refund, tidy, seatsLeft, get: find };
+  return { request, confirm, decline, cancel, complain, payShuttle, refund, swap, tidy, seatsLeft, get: find };
 }
