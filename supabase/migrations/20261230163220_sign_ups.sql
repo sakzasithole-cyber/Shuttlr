@@ -1,5 +1,4 @@
--- A switch for new accounts. It starts off, until the ID and selfie checks are ready.
--- To open them: update private.settings set sign_ups = true;   and set signUps in assets/config.js.
+-- A block on new accounts, until the ID and selfie checks are ready. The next migration takes it out again.
 create table private.settings (one boolean primary key default true check (one), sign_ups boolean not null default false);
 alter table private.settings enable row level security;
 revoke all on private.settings from public, anon, authenticated;

@@ -55,7 +55,7 @@ Everyone signs in with an email and password, and confirms their email with a co
 
 The data is in Supabase. `supabase/migrations` holds the tables and the rules about who can see what, in the order they were applied.
 
-**New accounts are closed** until the ID and selfie checks are ready. People with accounts can still sign in. To open them, run `update private.settings set sign_ups = true` in the Supabase SQL editor, then set `signUps: true` in `assets/config.js`. Until the first is done, the database refuses new accounts whatever the site says.
+**New accounts are hidden** on the site until the ID and selfie checks are ready. People with accounts can still sign in. To show them again, set `signUps: true` in `assets/config.js`. This only hides the form; the database still accepts new accounts.
 
 To switch accounts on, in the Supabase dashboard:
 
