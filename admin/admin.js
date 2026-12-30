@@ -119,7 +119,7 @@
 
   /* A list with a search box and a filter */
   const listing = (title, rpc, draw, choices, only) => {
-    const box = Object.assign(el("input"), { type: "search", placeholder: "Search name, email or number" }), pick = el("select"), list = el("div"), status = el("p", "", "status"); let turn = 0;
+    const box = Object.assign(el("input"), { type: "search", placeholder: "Search name, email or number" }), pick = el("select"), list = el("div", "", "list"), status = el("p", "", "status"); let turn = 0;
     box.setAttribute("aria-label", "Search"); pick.setAttribute("aria-label", "Show"); status.setAttribute("role", "status");
     for (const [v, t] of choices) pick.append(new Option(t, v, false, v === only));
     const get = async from => {
@@ -150,6 +150,7 @@
       const rows = await call("admin_rides");
       return [el("h1", "Where people want to go"), ...(rows.length ? rows.map(r => el("article", "", "card", el("div", "", "top", el("h3", r.event), el("span", `${r.seats} seat${r.seats === 1 ? "" : "s"}`, "tag warn")), ...r.places.map(p => el("p", `${p.seats} from ${p.place}`)))) : [el("p", "No ride requests yet.", "calm")])];
     },
+    analytics: async () => Analytics(await call("admin_stats"), await call("admin_rides"), el),
     history: async () => {
       const did = { verify: "Marked as verified", pause: "Paused", unpause: "Unpaused", let_back: "Let back in", keep_blocked: "Blocked for good", company_approve: "Approved company", company_pause: "Paused company", vehicle_approve: "Approved vehicle", vehicle_pause: "Paused vehicle", driver_approve: "Approved driver", driver_pause: "Paused driver" }, rows = await call("admin_history");
       return [el("h1", "History"), ...(rows.length ? rows.map(r => el("article", "", "card", el("h3", `${did[r.act] || r.act}: ${r.about}`), ...(r.note ? [el("p", r.note)] : []), el("p", `${time(r.at)}, by ${r.admin_email}`))) : [el("p", "Every change you make here will be listed.", "calm")])];
@@ -159,9 +160,10 @@
   const open = async (top = true) => {
     const mine = ++last, [name, only = ""] = location.hash.slice(1).split("/"), now = Object.hasOwn(views, name) ? name : "home";
     document.querySelectorAll("#tabs a").forEach(a => a.hash === "#" + now ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+    { const t = document.querySelector("#tabs [aria-current]"); $("tabs").scrollLeft = t.offsetLeft - 60; }
     try {
       const made = views[now](only), parts = Array.isArray(made) ? made[0] : await made; if (mine !== last) return;
-      $("view").replaceChildren(...parts); if (top) scrollTo(0, 0);
+      $("view").replaceChildren(...parts); $("view").dataset.at = now; parts.forEach(p => p.draw?.()); if (top) scrollTo(0, 0);
     } catch (err) { if (mine === last) $("view").replaceChildren(el("p", why(err), "status"), button("Try again", () => open(), "btn")); }
   };
   addEventListener("hashchange", () => { if (!$("view").hidden) open(); });

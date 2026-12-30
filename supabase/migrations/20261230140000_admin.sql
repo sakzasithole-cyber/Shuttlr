@@ -97,6 +97,29 @@ begin
     from (select event, leaving_from, sum(people) seats, count(*) asks from public.ride_requests group by 1, 2) e group by e.event order by 2 desc, 1 limit 100) x);
 end $$;
 
+-- The real numbers, one row a day in South African time. The page works out the forecasts from these.
+create function private.admin_stats() returns jsonb language plpgsql security definer set search_path = '' as $$
+declare today date := (now() at time zone 'Africa/Johannesburg')::date; start date;
+begin
+  perform private.admin_only();
+  select greatest(today - 179, least(today, min(x.d))) into start from (
+    select min((created_at at time zone 'Africa/Johannesburg')::date) d from public.profiles union all select min((created_at at time zone 'Africa/Johannesburg')::date) from public.companies union all select min((created_at at time zone 'Africa/Johannesburg')::date) from public.ride_requests) x;
+  return jsonb_build_object(
+    'before', jsonb_build_object(
+      'people', (select count(*) from public.profiles where (created_at at time zone 'Africa/Johannesburg')::date < start),
+      'shuttles', (select count(*) from public.companies where (created_at at time zone 'Africa/Johannesburg')::date < start),
+      'seats', (select coalesce(sum(people), 0) from public.ride_requests where (created_at at time zone 'Africa/Johannesburg')::date < start)),
+    'days', (select jsonb_agg(jsonb_build_object('d', g.d::date, 'people', coalesce(p.n, 0), 'shuttles', coalesce(c.n, 0), 'seats', coalesce(r.n, 0)) order by g.d) from generate_series(start::timestamp, today::timestamp, interval '1 day') g(d)
+      left join (select (created_at at time zone 'Africa/Johannesburg')::date d, count(*) n from public.profiles group by 1) p on p.d = g.d::date
+      left join (select (created_at at time zone 'Africa/Johannesburg')::date d, count(*) n from public.companies group by 1) c on c.d = g.d::date
+      left join (select (created_at at time zone 'Africa/Johannesburg')::date d, sum(people) n from public.ride_requests group by 1) r on r.d = g.d::date),
+    'steps', jsonb_build_array(
+      jsonb_build_object('step', 'Confirmed their email', 'n', (select count(*) from auth.users u where u.email_confirmed_at is not null and (exists (select 1 from public.profiles p where p.id = u.id) or not exists (select 1 from public.companies c where c.owner_id = u.id)))),
+      jsonb_build_object('step', 'Gave their ID number', 'n', (select count(*) from public.profiles where has_id)),
+      jsonb_build_object('step', 'Asked for a ride', 'n', (select count(distinct r.user_id) from public.ride_requests r join public.profiles p on p.id = r.user_id where p.has_id)),
+      jsonb_build_object('step', 'Asked and verified', 'n', (select count(*) from public.profiles p where p.status = 'live' and exists (select 1 from public.ride_requests r where r.user_id = p.id)))));
+end $$;
+
 create function private.admin_history() returns jsonb language plpgsql security definer set search_path = '' as $$
 begin
   perform private.admin_only();
@@ -153,6 +176,7 @@ create function public.admin_home() returns jsonb language sql set search_path =
 create function public.admin_people(p_find text default '', p_only text default '', p_from int default 0) returns jsonb language sql set search_path = '' as $$ select private.admin_people(p_find, p_only, p_from) $$;
 create function public.admin_shuttles(p_find text default '', p_only text default '', p_from int default 0) returns jsonb language sql set search_path = '' as $$ select private.admin_shuttles(p_find, p_only, p_from) $$;
 create function public.admin_rides() returns jsonb language sql set search_path = '' as $$ select private.admin_rides() $$;
+create function public.admin_stats() returns jsonb language sql set search_path = '' as $$ select private.admin_stats() $$;
 create function public.admin_history() returns jsonb language sql set search_path = '' as $$ select private.admin_history() $$;
 create function public.admin_do(p_act text, p_id uuid, p_note text default null, p_until date default null) returns text language sql set search_path = '' as $$ select private.admin_do(p_act, p_id, p_note, p_until) $$;
 
