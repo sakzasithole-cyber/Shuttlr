@@ -65,6 +65,8 @@ To switch accounts on, in the Supabase dashboard:
 
 Never put those passwords in this repository. To approve a company, vehicle or driver, change its `status` in the Supabase table editor. Vehicles and drivers also need `checked_until`, the date the first of their documents runs out.
 
+Passengers' ID numbers are stored encrypted. If a lawyer confirms that a police or court request is valid, open one in the SQL editor with `select private.open_id('name@example.com', 'case number, who asked, and the order')`. Every use is recorded in `private.id_lookups`.
+
 After changing the database, run `supabase/tests/accounts.sql` on it. It checks the access rules and undoes itself.
 
 ## Links for ads and posts

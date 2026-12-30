@@ -1,6 +1,6 @@
 -- Passengers give their ID number when they sign up. It's locked away: scrambled with a key in the vault,
--- never sent back to the website, and wiped once the person is verified. After that only its fingerprint is
--- left, which shows whether the same number is used again.
+-- and never sent back to the website. It's kept after the check too, in case the police or a court lawfully need
+-- to know who was on a shuttle. Its fingerprint shows whether the same number is used again.
 create extension if not exists pgcrypto with schema extensions;
 select vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'id_number_key', 'Locks passengers'' ID numbers');
 
@@ -10,7 +10,7 @@ alter table public.profiles add column has_id boolean not null default false;
 create table private.id_numbers (
   user_id uuid primary key references auth.users on delete cascade,
   id_hash bytea not null check (octet_length(id_hash) = 32),
-  locked bytea, -- empty once the person is verified
+  locked bytea not null,
   changes smallint not null default 1,
   saved_at timestamptz not null default now()
 );
@@ -78,15 +78,34 @@ begin
   result := case when exists (select 1 from private.identities i where i.user_id = p_user and i.id_hash = h) then 'live' else 'duplicate' end;
   update public.profiles set status = result where id = p_user;
   if result = 'live' then
-    update private.id_numbers set locked = null where user_id = p_user;
     update public.profiles p set status = 'duplicate' from private.id_numbers i where i.id_hash = h and i.user_id = p.id and p.id <> p_user and p.status = 'unverified';
   end if;
   return result;
 end $$;
 
+-- Opening an ID number, for a lawful request only. It needs a reason, and leaves a record that outlives the account.
+-- In the SQL editor:  select private.open_id('name@example.com', 'Case number, who asked, and the court order or subpoena');
+create table private.id_lookups (
+  id bigint generated always as identity primary key,
+  user_id uuid not null,
+  reason text not null check (char_length(btrim(reason)) >= 10),
+  opened_by text not null default session_user,
+  opened_at timestamptz not null default now()
+);
+alter table private.id_lookups enable row level security;
+create function private.open_id(p_email text, p_reason text) returns text language plpgsql set search_path = '' as $$
+declare u uuid; n text;
+begin
+  select i.user_id, extensions.pgp_sym_decrypt(i.locked, (select decrypted_secret from vault.decrypted_secrets where name = 'id_number_key'))
+    into u, n from private.id_numbers i join auth.users a on a.id = i.user_id where a.email = lower(btrim(p_email));
+  if u is null then raise exception 'No ID number for that email.'; end if;
+  insert into private.id_lookups (user_id, reason) values (u, p_reason);
+  return n;
+end $$;
+
 -- Details now go through save_details only
 revoke insert, update on public.profiles from authenticated;
 revoke insert (name, mobile), update (name, mobile) on public.profiles from authenticated;
-revoke all on private.id_numbers from public, anon, authenticated;
-revoke all on function private.id_birth_date(text), private.save_details(text, text, text, text), private.identity_passed(uuid), public.save_details(text, text, text, text) from public, anon, authenticated;
+revoke all on private.id_numbers, private.id_lookups from public, anon, authenticated;
+revoke all on function private.id_birth_date(text), private.save_details(text, text, text, text), private.identity_passed(uuid), private.open_id(text, text), public.save_details(text, text, text, text) from public, anon, authenticated;
 grant execute on function private.save_details(text, text, text, text), public.save_details(text, text, text, text) to authenticated;
