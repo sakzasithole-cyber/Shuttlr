@@ -2,7 +2,7 @@
    The database decides who can see and change what (supabase/migrations). */
 (async () => {
   const $ = id => document.getElementById(id);
-  const { url, key } = window.SHUTTLR.database;
+  const { database: { url, key }, smsCodes } = window.SHUTTLR;
   const db = supabase.createClient(url, key, { auth: { flowType: "pkce" } });
   const steps = ["loading", "email-step", "code-step", "choose-step", "sms-step", "lock-step", "second-step", "company-step", "home"].map($);
   let company = null, email = "", signedIn = null, factor = null;
@@ -119,7 +119,7 @@
     try { state = await sms({}); } catch (err) { if (!err.plain) throw err; state = "again"; problem = err.plain; } // there's a number, but the SMS didn't go
     if (state === "done") return editCompany();
     $("sms-other").hidden = state !== "wait"; $("sms-lost").hidden = state === "wait"; // a number that's been proven can't be changed here
-    if (state === "phone") return show("choose-step");
+    if (state === "phone") return smsCodes ? show("choose-step") : setUpApp();
     askSms(problem);
   };
   const askSms = problem => { $("sms-code").value = ""; show("sms-step"); $("sms-step").querySelector(".status").textContent = problem || ""; $("sms-code").focus(); };
@@ -143,14 +143,16 @@
   });
   $("sms-other").addEventListener("click", () => show("choose-step"));
   $("use-sms").addEventListener("click", () => show("choose-step"));
+  $("use-sms").hidden = !smsCodes;
+  const setUpApp = async () => {
+    for (const f of must(await db.auth.mfa.listFactors()).all) must(await db.auth.mfa.unenroll({ factorId: f.id })); // left over from not finishing last time
+    factor = must(await db.auth.mfa.enroll({ factorType: "totp", friendlyName: "Authenticator app", issuer: "Shuttlr" }));
+    $("lock-link").href = factor.totp.uri; $("key").textContent = factor.totp.secret; $("qr").src = factor.totp.qr_code;
+    show("lock-step");
+  };
   $("use-app").addEventListener("click", async e => {
     e.target.disabled = true;
-    try {
-      for (const f of must(await db.auth.mfa.listFactors()).all) must(await db.auth.mfa.unenroll({ factorId: f.id })); // left over from not finishing last time
-      factor = must(await db.auth.mfa.enroll({ factorType: "totp", friendlyName: "Authenticator app", issuer: "Shuttlr" }));
-      $("lock-link").href = factor.totp.uri; $("key").textContent = factor.totp.secret; $("qr").src = factor.totp.qr_code;
-      show("lock-step");
-    } catch (err) { $("choose-step").querySelector(".status").textContent = why(err); }
+    try { await setUpApp(); } catch (err) { $("choose-step").querySelector(".status").textContent = why(err); }
     e.target.disabled = false;
   });
   for (const id of ["lock-step", "second-step"]) onSend($(id).querySelector("form"), "Checking…", async v => {

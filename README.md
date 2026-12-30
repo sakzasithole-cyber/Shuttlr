@@ -58,7 +58,7 @@ To switch accounts on, in the Supabase dashboard:
 1. **Authentication > Emails > SMTP Settings**: enter ZeptoMail's SMTP details, sending from `info@shuttlr.co.za`. Without this, codes only reach people on the Supabase team.
 2. **Authentication > Emails > Templates**: in both "Confirm sign up" and "Magic link or OTP", replace the link with `Your Shuttlr code is {{ .Token }}`.
 3. **Authentication > URL Configuration**: set the site URL to `https://shuttlr.co.za`.
-4. For SMS codes, **Edge Functions > Secrets**: add `BULKSMS_TOKEN_ID` and `BULKSMS_TOKEN_SECRET`. Limits on how many are sent are in the `phone_step` migration.
+4. For SMS codes, **Edge Functions > Secrets**: add `BULKSMS_TOKEN_ID` and `BULKSMS_TOKEN_SECRET`, then set `smsCodes: true` in `assets/config.js`. Until then only the authenticator app is offered. Limits on how many are sent are in the `phone_step` migration.
 
 Never put those passwords in this repository. To approve a company, vehicle or driver, change its `status` in the Supabase table editor. Vehicles and drivers also need `checked_until`, the date the first of their documents runs out.
 

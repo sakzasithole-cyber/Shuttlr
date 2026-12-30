@@ -5,7 +5,7 @@ const { chromium } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path"), assert = require("assert");
 const root = path.join(__dirname, ".."), shots = process.env.SHOTS;
 const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
-const db = { companies: [], vehicles: [], drivers: [] }, codes = []; let factors = [], phoneOf = null, sent = null, smsDone = false, smsDown = false, down = false, n = 0;
+const db = { companies: [], vehicles: [], drivers: [] }, codes = []; let factors = [], phoneOf = null, sent = null, smsDone = false, smsDown = false, smsCodes = true, down = false, n = 0;
 const user = () => ({ id: "11111111-1111-4111-8111-111111111111", aud: "authenticated", email: "thandi@example.com", factors });
 const b64 = o => Buffer.from(JSON.stringify(o)).toString("base64url");
 const session = aal => ({ access_token: `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: user().id, aal, amr: [], exp: Math.floor(Date.now() / 1000) + 3600, session_id: "s" })}.c2ln`, token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: "r" + n++, user: user() });
@@ -51,7 +51,7 @@ const server = http.createServer((req, res) => {
     let b = ""; req.on("data", d => b += d);
     return req.on("end", () => { const [code, out] = api(req, url, b && JSON.parse(b)); res.writeHead(code, { "content-type": "application/json" }).end(out && JSON.stringify(out)); });
   }
-  if (url.pathname === "/assets/config.js") return res.end(`window.SHUTTLR={database:{url:location.origin,key:"sb_publishable_test"},contactEmail:"info@shuttlr.co.za",social:{}}`);
+  if (url.pathname === "/assets/config.js") return res.end(`window.SHUTTLR={database:{url:location.origin,key:"sb_publishable_test"},smsCodes:${smsCodes},contactEmail:"info@shuttlr.co.za",social:{}}`);
   const file = path.join(root, url.pathname.endsWith("/") ? url.pathname + "index.html" : url.pathname);
   if (!fs.existsSync(file)) return res.writeHead(404).end();
   res.setHeader("content-type", types[path.extname(file)] || "text/plain"); res.end(fs.readFileSync(file));
@@ -80,8 +80,8 @@ const server = http.createServer((req, res) => {
     await press("Email me a code"); await see("Enter your code"); assert.deepEqual(codes, ["thandi@example.com"]); await shot("2-code");
     await page.fill("#code", "999999"); await press("Sign in"); await see("wrong or has run out");
     await page.fill("#code", "123 456"); await press("Sign in"); await see("Lock your account"); await shot("3-choose");
-    await press("Use an authenticator app"); await see("Set up your app"); assert.match(await page.getAttribute("#lock-link", "href"), /^otpauth:/); await shot("3b-app");
-    await page.reload(); await see("Lock your account"); await press("Use an authenticator app"); await see("Set up your app"); assert.equal(factors.length, 1, "one left after starting again");
+    await press("Use an authenticator app"); await see("Lock your account with an app"); assert.match(await page.getAttribute("#lock-link", "href"), /^otpauth:/); await shot("3b-app");
+    await page.reload(); await see("Lock your account"); await press("Use an authenticator app"); await see("Lock your account with an app"); assert.equal(factors.length, 1, "one left after starting again");
     await page.fill("#lock-code", "000000"); await press("Lock my account"); await see("didn't match");
     await page.fill("#lock-code", "654321"); await press("Lock my account"); await see("Next you'll add your vehicles");
     assert.equal(await page.inputValue("#company"), "Thandi's Shuttles"); assert.equal(await page.inputValue("#area"), "Soweto, Johannesburg"); await shot("4-company");
@@ -117,6 +117,11 @@ const server = http.createServer((req, res) => {
     await page.fill("#company", "T"); await page.fill("#contact", "T"); await page.fill("#mobile", "0821234567"); await page.fill("#area", "T"); await press("Save"); await see("No vehicles yet.");
     await press("Sign out"); await signIn(); await see("phone ending in"); assert(!(await page.isVisible("#sms-other")), "a proven number can't be swapped"); await see("New number?");
     await press("Send a new code"); await see("sent a new code"); await page.fill("#sms-code", "777777"); await press("Continue"); await see("No vehicles yet.");
+
+    // With SMS switched off, new accounts go straight to the app, and someone already using SMS still can
+    smsCodes = false; await page.reload(); await see("No vehicles yet."); await press("Sign out"); await signIn(); await see("phone ending in");
+    await press("Sign out"); phoneOf = null; await signIn(); await see("Lock your account with an app"); assert(!(await page.isVisible("#use-sms")), "no SMS offered"); await shot("3d-app-only");
+    await page.fill("#lock-code", "654321"); await press("Lock my account"); await see("No vehicles yet.");
     assert.deepEqual(errors, []);
     console.log("All account page checks passed");
   } finally { await browser.close(); server.close(); }

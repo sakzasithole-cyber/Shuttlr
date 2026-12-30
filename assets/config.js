@@ -12,6 +12,9 @@ window.SHUTTLR = {
   // so it's meant to be public. Never put a "secret" or "service_role" key here.
   database: { url: "https://bduymfyojaqinrbcpyhm.supabase.co", key: "sb_publishable_fGFnB28YsCm7cxl0IcNnBw_nQtSbLGU" },
 
+  // Offers sign-in codes by SMS as well as the authenticator app. Turn it on once BulkSMS is set up. See README.md.
+  smsCodes: false,
+
   // Shown in the footer and on the privacy page once filled in.
   contactEmail: "info@shuttlr.co.za",
 
