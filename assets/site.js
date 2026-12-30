@@ -139,7 +139,8 @@
     out.className = "err"; out.id = el.id + "-err";
     el.closest(".field").append(out);
     el.setAttribute("aria-describedby", out.id);
-    el.addEventListener("change", () => { if (el.hasAttribute("aria-invalid")) check(el); });
+    // As they type, not when they leave: the button moves when a message goes, and the tap would miss it
+    el.addEventListener("input", () => { if (el.hasAttribute("aria-invalid")) check(el); });
   });
 
   const status = form.querySelector(".status");
@@ -180,6 +181,7 @@
       const done = document.getElementById("done");
       const thanks = done.querySelector(".own-done");
       if (thanks) thanks.hidden = !isNew;
+      if (data.type === "operator") try { sessionStorage.setItem("shuttlr-company", JSON.stringify(data)); } catch {} // fills in their account form
       form.closest("[data-form]").hidden = true;
       done.hidden = false;
       done.focus();

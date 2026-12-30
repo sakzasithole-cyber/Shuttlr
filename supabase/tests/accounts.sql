@@ -1,0 +1,103 @@
+-- Checks who can see and change what. It undoes everything at the end, so it's safe on the real database.
+begin;
+insert into auth.users (id, email) values ('00000000-0000-4000-8000-00000000000a', 'a@example.com'), ('00000000-0000-4000-8000-00000000000b', 'b@example.com');
+insert into auth.sessions (id, user_id) select ('00000000-0000-4000-8000-0000000000' || n || right(id::text, 1))::uuid, id from auth.users, generate_series(1, 2) n where email in ('a@example.com', 'b@example.com');
+create function pg_temp.be(who text, sign_in int default 1, aal text default 'aal1') returns void language sql as $$ select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-4000-8000-00000000000' || who, 'role', 'authenticated', 'session_id', '00000000-0000-4000-8000-0000000000' || sign_in || who, 'aal', aal)::text, true), set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-00000000000' || who, true) $$;
+create function pg_temp.refused(q text) returns void language plpgsql as $$
+begin
+  begin execute q; exception when others then return; end;
+  raise exception 'should have been refused: %', q;
+end $$;
+create function pg_temp.is(got anyelement, want anyelement, what text) returns void language plpgsql as $$ begin if got is distinct from want then raise exception '%: got %, wanted %', what, got, want; end if; end $$;
+
+-- The SMS step. Sign-in 1 of each person does it, and sign-in 2 doesn't.
+create function pg_temp.start(who text, sign_in int, phone text, code text) returns text language sql as $$ select state from private.start_phone_code(('00000000-0000-4000-8000-00000000000' || who)::uuid, ('00000000-0000-4000-8000-0000000000' || sign_in || who)::uuid, phone, code) $$;
+create function pg_temp.try(who text, sign_in int, code text) returns boolean language sql as $$ select private.check_phone_code(('00000000-0000-4000-8000-00000000000' || who)::uuid, ('00000000-0000-4000-8000-0000000000' || sign_in || who)::uuid, code) $$;
+select pg_temp.is(pg_temp.start('a', 1, null, '111111'), 'phone', 'asks for a number');
+select pg_temp.is(pg_temp.try('a', 1, '111111'), false, 'nothing sent yet');
+select pg_temp.refused($$select pg_temp.start('a', 1, '+447700900000', '111111')$$);
+select pg_temp.is(pg_temp.start('a', 1, '+27820000000', '111111'), 'send', 'first code');
+select pg_temp.is(pg_temp.start('a', 1, null, '222222'), 'wait', 'page opened again');
+select pg_temp.is(pg_temp.start('a', 1, '+27820000000', '222222'), 'wait', 'asked twice');
+select pg_temp.is(pg_temp.try('a', 2, '111111'), false, 'code is for one sign-in only');
+select pg_temp.is(pg_temp.try('a', 1, '000000'), false, 'wrong code') from generate_series(1, 5);
+select pg_temp.is(pg_temp.try('a', 1, '111111'), false, 'right code after five wrong ones');
+update private.phone_codes set sent_at = now() - interval '2 minutes';
+select pg_temp.is(pg_temp.start('a', 1, '+27820000000', '222222'), 'send', 'new code');
+update private.phone_codes set sent_at = now() - interval '6 minutes';
+select pg_temp.is(pg_temp.try('a', 1, '222222'), false, 'code ran out');
+select pg_temp.is(pg_temp.start('a', 1, '+27820000000', '333333'), 'send', 'third code');
+select pg_temp.is(pg_temp.try('a', 1, '333333'), true, 'right code'); select pg_temp.is(pg_temp.start('a', 1, null, '4'), 'done', 'already done');
+-- A thief with only the email can't switch to their own number
+select pg_temp.is((select phone from private.start_phone_code('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000002a', '+27839999999', '444444')), '+27820000000'::text, 'goes to the number on the account');
+insert into private.phone_codes (user_id, session_id, phone, code_hash) values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000002a', '+27839999999', sha256(convert_to('00000000-0000-4000-8000-00000000002a' || '555555', 'UTF8')));
+select pg_temp.is(pg_temp.try('a', 2, '555555'), false, 'a number from before does not count');
+update private.phone_codes set sent_at = now() - interval '2 minutes'; select pg_temp.is(pg_temp.start('a', 2, null, '6'), 'limit', 'five an hour');
+select pg_temp.start('b', 1, '+27830000000', '777777'); select pg_temp.is(pg_temp.try('b', 1, '777777'), true, 'b too');
+
+select pg_temp.be('a'); set local role authenticated;
+select pg_temp.refused($$select * from private.phones$$); select pg_temp.refused($$insert into private.phone_sessions values ('00000000-0000-4000-8000-00000000002a', '00000000-0000-4000-8000-00000000000a')$$);
+select pg_temp.refused($$select private.check_phone_code('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000002a', '1')$$);
+insert into public.companies (name, contact_name, mobile, area) values ('A Shuttles', 'Ann', '0820000000', 'Soweto');
+insert into public.vehicles (company_id, plate, make, seats) select id, 'ab 12-cd gp', 'Toyota Quantum', 14 from public.companies;
+insert into public.drivers (company_id, name) select id, 'Sam' from public.companies;
+insert into public.ride_requests (event, leaving_from, people) values ('Soweto Derby', 'Soweto', 3);
+insert into public.profiles (name) values ('Ann');
+select pg_temp.is((select plate from public.vehicles), 'AB12CDGP', 'plate is tidied');
+select pg_temp.refused($$insert into public.companies (name, contact_name, mobile, area) values ('Second', 'Ann', '0820000000', 'X')$$);
+select pg_temp.refused($$insert into public.vehicles (company_id, plate, make, seats) select id, 'AB12 CD GP', 'Same one', 14 from public.companies$$);
+select pg_temp.refused($$update public.companies set status = 'approved'$$);
+select pg_temp.refused($$update public.vehicles set status = 'approved', checked_until = '2030-01-01'$$);
+select pg_temp.refused($$insert into public.drivers (company_id, name, status, checked_until) select id, 'X', 'approved', '2030-01-01' from public.companies$$);
+select pg_temp.refused($$update public.companies set owner_id = '00000000-0000-4000-8000-00000000000b'$$);
+select pg_temp.refused($$truncate public.companies cascade$$);
+
+-- An authenticator app counts too, but not one added to an account that uses SMS
+reset role; select pg_temp.be('a', 2, 'aal2'); set local role authenticated; select pg_temp.is((select count(*) from public.companies), 0::bigint, 'app added by a thief');
+reset role; insert into auth.users (id, email) values ('00000000-0000-4000-8000-00000000000c', 'c@example.com'); insert into auth.sessions (id, user_id) values ('00000000-0000-4000-8000-00000000001c', '00000000-0000-4000-8000-00000000000c');
+select pg_temp.start('c', 1, '+27840000000', '888888');
+insert into auth.mfa_factors (id, user_id, factor_type, status, created_at, updated_at) values (gen_random_uuid(), '00000000-0000-4000-8000-00000000000c', 'totp', 'verified', now(), now());
+select pg_temp.is(pg_temp.try('c', 1, '888888'), false, 'number added after the app'); update private.phone_codes set sent_at = now() - interval '2 minutes';
+select pg_temp.is(pg_temp.start('c', 1, '+27840000000', '888888'), 'app', 'uses the app');
+select pg_temp.be('c', 1, 'aal2'); set local role authenticated;
+insert into public.companies (name, contact_name, mobile, area) values ('C', 'Cee', '0820000000', 'X'); select pg_temp.is((select count(*) from public.companies), 1::bigint, 'app works');
+reset role; select pg_temp.be('c', 1); set local role authenticated; select pg_temp.is((select count(*) from public.companies), 0::bigint, 'app needed every time');
+
+-- With only the email code, even the owner can't get to the company
+reset role; select pg_temp.be('a', 2); set local role authenticated;
+select pg_temp.is((select count(*) from public.companies) + (select count(*) from public.vehicles) + (select count(*) from public.drivers), 0::bigint, 'one step sees no company');
+select pg_temp.is((select count(*) from public.ride_requests), 1::bigint, 'riders need one step');
+update public.vehicles set seats = 80; delete from public.drivers;
+select pg_temp.refused($$insert into public.drivers (company_id, name) values (gen_random_uuid(), 'x')$$);
+reset role; select pg_temp.be('b', 2); set local role authenticated;
+select pg_temp.refused($$insert into public.companies (name, contact_name, mobile, area) values ('B', 'Bo', '0820000000', 'X')$$);
+reset role; select pg_temp.is((select count(*) from public.drivers), 1::bigint, 'one step deletes nothing');
+
+-- Someone else sees nothing and can't add to a company that isn't theirs
+reset role; create temp table ids as select id from public.companies where name = 'A Shuttles'; grant select on ids to authenticated;
+select pg_temp.be('b'); set local role authenticated;
+select pg_temp.is((select count(*) from public.companies) + (select count(*) from public.vehicles) + (select count(*) from public.drivers) + (select count(*) from public.ride_requests) + (select count(*) from public.profiles), 0::bigint, 'b sees nothing of a');
+select pg_temp.refused($$insert into public.vehicles (company_id, plate, make, seats) select id, 'ZZ1', 'x', 4 from ids$$);
+select pg_temp.refused($$insert into public.drivers (company_id, name) select id, 'x' from ids$$);
+update public.vehicles set seats = 80; delete from public.drivers; delete from public.ride_requests;
+
+-- Shuttlr approves. A change by the owner needs a new check, but a new phone number doesn't.
+reset role;
+select pg_temp.is((select seats::int from public.vehicles where plate = 'AB12CDGP'), 14, 'b changed nothing');
+select pg_temp.refused($$update public.vehicles set status = 'approved'$$);
+update public.companies set status = 'approved'; update public.vehicles set status = 'approved', checked_until = '2030-01-01'; update public.drivers set status = 'approved', checked_until = '2030-01-01';
+select pg_temp.be('a'); set local role authenticated;
+update public.companies set mobile = '0831111111'; update public.vehicles set seats = 14;
+select pg_temp.is((select status from public.companies), 'approved', 'phone change keeps approval'); select pg_temp.is((select status from public.vehicles), 'approved', 'no change keeps approval');
+update public.vehicles set plate = 'NEW 1 GP'; update public.drivers set name = 'Someone Else'; update public.companies set name = 'Other name';
+select pg_temp.is((select status || coalesce(checked_until::text, '-') from public.vehicles), 'pending-', 'new plate'); select pg_temp.is((select status from public.drivers), 'pending', 'new driver'); select pg_temp.is((select status from public.companies), 'pending', 'new name');
+insert into public.drivers (company_id, name) select id, 'D' || n from public.companies, generate_series(1, 49) n;
+select pg_temp.refused($$insert into public.drivers (company_id, name) select id, 'one too many' from public.companies$$);
+
+reset role; select set_config('request.jwt.claims', '{"role":"anon"}', true), set_config('request.jwt.claim.sub', '', true); set local role anon;
+select pg_temp.refused('select * from public.' || t) from unnest(array['companies', 'vehicles', 'drivers', 'profiles', 'ride_requests']) t;
+select pg_temp.refused($$insert into public.ride_requests (event, leaving_from, people) values ('x', 'y', 1)$$);
+reset role;
+delete from auth.sessions where user_id = '00000000-0000-4000-8000-00000000000a'; select pg_temp.is((select count(*) from private.phone_sessions), 1::bigint, 'signing out ends it');
+rollback;
+select 'All account checks passed' as result;

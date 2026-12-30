@@ -128,6 +128,23 @@ footer span:empty { display: none; }
 .need ul { margin: 6px 0 0; padding-left: 20px; } .need ul li { padding: 3px 0; line-height: 1.4; } .need ul li::marker { color: var(--soft); }
 #requirements { scroll-margin-top: 0; }
 
+/* Shuttle accounts */
+.account .wrap { grid-template-columns: minmax(0, 1fr) 520px; } .account [hidden] { display: none; } .account .panel:focus, #home:focus { outline: none; }
+@media (max-width: 900px) { .account .wrap { grid-template-columns: minmax(0, 1fr); } }
+.sign { background: var(--ink); color: var(--taxi); font-weight: 750; font-size: 1.7rem; line-height: 1.2; padding: 16px 18px 13px; border-radius: 6px; margin-top: 20px; overflow-wrap: anywhere; }
+.who { margin-top: 12px; overflow-wrap: anywhere; } .who .add { margin: 0 0 0 8px; }
+#home:not([hidden]) { display: grid; gap: 14px; } #home h2 { margin-bottom: 6px; } #home dl { display: grid; gap: 10px; margin: 14px 0 6px; } #home .add { margin: 0; }
+.stand { font-weight: 700; line-height: 1.4; }
+.code { font-size: 1.7rem; font-weight: 750; letter-spacing: .18em; } .plate-in { text-transform: uppercase; font-weight: 750; } .plate-in::placeholder, .code::placeholder { font-weight: 400; }
+.small { font-size: .92rem; color: var(--soft); margin-top: 12px; line-height: 1.4; } .links { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 8px; } .links .add { margin: 0; }
+.fleet { list-style: none; padding: 0; margin-bottom: 16px; } .fleet li { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.fleet p { color: var(--soft); line-height: 1.4; } .fleet .ok { color: #176b34; font-weight: 650; } .fleet .bad { color: var(--error); font-weight: 650; } .fleet .none { display: block; color: var(--soft); }
+.plate { display: inline-block; margin-bottom: 6px; background: #fff; border: 2px solid var(--ink); border-radius: 5px; padding: 5px 10px 2px; font-weight: 800; font-size: 1.15rem; letter-spacing: .06em; line-height: 1.3; }
+.or { text-align: center; font-weight: 700; margin: 12px 0; } button.wide { width: 100%; }
+.sure { display: flex; gap: 16px; }
+#home [data-list] { margin: 14px 0 0; }
+.key { font-weight: 700; color: var(--ink) !important; overflow-wrap: anywhere; letter-spacing: .04em; margin-top: 6px; } .how .btn { margin: 10px 0 12px; } .how details { border: 0; } .how summary { padding: 6px 0; font-weight: 650; } .how .add { margin: 0; }
+
 /* The van scene */
 .sky, .stars, .beam, .place { opacity: 0; } .place { visibility: hidden; }
 .sky, .stars, .hill { transition: opacity .4s, fill .4s; }

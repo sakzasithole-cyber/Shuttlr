@@ -8,6 +8,10 @@ window.SHUTTLR = {
   // restricted to your website and to the Places API (New). See README.md.
   googleMapsKey: "",
 
+  // The accounts database. This key only lets people sign in and reach their own details,
+  // so it's meant to be public. Never put a "secret" or "service_role" key here.
+  database: { url: "https://bduymfyojaqinrbcpyhm.supabase.co", key: "sb_publishable_fGFnB28YsCm7cxl0IcNnBw_nQtSbLGU" },
+
   // Shown in the footer and on the privacy page once filled in.
   contactEmail: "info@shuttlr.co.za",
 
