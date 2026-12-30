@@ -38,7 +38,8 @@
     // One at a time, so the same ride isn't moved twice
     rides: () => window.ShuttlrDb.signedIn() ? busy = busy.catch(() => {}).then(move).then(r => r || here()) : Promise.resolve(here())
   };
-  document.addEventListener("DOMContentLoaded", () => { 
+  document.addEventListener("DOMContentLoaded", () => {
+    if (SHUTTLR.signUps === false) document.querySelectorAll("[data-new-account], [data-sign-ups]").forEach(a => a.hidden = true);
     if (!read(KEY)) return;
     document.querySelectorAll(".sign-in").forEach(a => a.textContent = "Account");
     document.querySelectorAll("[data-new-account]").forEach(a => a.hidden = true);

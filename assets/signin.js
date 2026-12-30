@@ -2,7 +2,7 @@
    and each page says what to do once someone is in: Account.start(signedIn, signedOut). */
 window.Account = (() => {
   const $ = id => document.getElementById(id);
-  const { must } = ShuttlrDb, shuttle = document.body.dataset.account === "shuttle";
+  const { must } = ShuttlrDb, shuttle = document.body.dataset.account === "shuttle", open = SHUTTLR.signUps !== false;
   const text = `
     <div class="who-tabs" data-tabs>
       <a href="/app/account/"${shuttle ? "" : ' aria-current="page"'}>I need a ride</a><a href="/operators/account/"${shuttle ? ' aria-current="page"' : ""}>I drive a shuttle</a>
@@ -17,7 +17,8 @@ window.Account = (() => {
         <button class="btn" type="submit">Sign in</button>
       </form>
       <p class="or">New to Shuttlr?</p>
-      <button class="btn light wide" type="button" data-go="up-step">Create an account</button>
+      ${open ? `<button class="btn light wide" type="button" data-go="up-step">Create an account</button>` : `<p class="note">New accounts aren't open yet. ${shuttle ? "Register your company" : "Join the waiting list"} and we'll contact you when they are.</p>
+      <a class="btn light wide" href="${shuttle ? "/operators/register/" : "/#register"}">${shuttle ? "Register my company" : "Join the waiting list"}</a>`}
     </div>
     <div class="panel" id="up-step" data-step tabindex="-1" hidden>
       <h2>Create an account</h2>
@@ -421,7 +422,7 @@ window.Account = (() => {
       if (session) return await go(session.user);
       const was = typed().email;
       if (was) boxes.forEach(b => b.value = was);
-      show(was || location.hash === "#new" ? "up-step" : "in-step", false);
+      show(open && (was || location.hash === "#new") ? "up-step" : "in-step", false);
     } catch (err) {
       console.error(err);
       const again = el("button", "Try again", "btn"); again.addEventListener("click", () => location.reload());

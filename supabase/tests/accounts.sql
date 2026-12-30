@@ -1,5 +1,12 @@
 -- Checks who can see and change what. It undoes everything at the end, so it's safe on the real database.
 begin;
+-- While new accounts are closed, nobody can make one
+update private.settings set sign_ups = false;
+do $$ begin
+  begin insert into auth.users (id, email) values ('00000000-0000-4000-8000-00000000000a', 'a@example.com'); exception when others then return; end;
+  raise exception 'made an account while they are closed';
+end $$;
+update private.settings set sign_ups = true;
 insert into auth.users (id, email) values ('00000000-0000-4000-8000-00000000000a', 'a@example.com'), ('00000000-0000-4000-8000-00000000000b', 'b@example.com');
 insert into auth.sessions (id, user_id) select ('00000000-0000-4000-8000-0000000000' || n || right(id::text, 1))::uuid, id from auth.users, generate_series(1, 2) n where email in ('a@example.com', 'b@example.com');
 create function pg_temp.be(who text, sign_in int default 1, aal text default 'aal1', amr text default 'otp') returns void language sql as $$ select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-4000-8000-00000000000' || who, 'role', 'authenticated', 'session_id', '00000000-0000-4000-8000-0000000000' || sign_in || who, 'aal', aal, 'amr', json_build_array(json_build_object('method', amr, 'timestamp', 1)))::text, true), set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-00000000000' || who, true) $$;

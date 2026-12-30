@@ -12,6 +12,10 @@ window.SHUTTLR = {
   // so it's meant to be public. Never put a "secret" or "service_role" key here.
   database: { url: "https://bduymfyojaqinrbcpyhm.supabase.co", key: "sb_publishable_fGFnB28YsCm7cxl0IcNnBw_nQtSbLGU" },
 
+  // Lets people create accounts. While it's false they're sent to the waiting list, and people with accounts can still sign in.
+  // The database has its own switch, and both have to be on. See README.md.
+  signUps: false,
+
   // Offers sign-in codes by SMS as well as the authenticator app. Turn it on once BulkSMS is set up. See README.md.
   smsCodes: false,
 

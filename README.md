@@ -55,6 +55,8 @@ Everyone signs in with an email and password, and confirms their email with a co
 
 The data is in Supabase. `supabase/migrations` holds the tables and the rules about who can see what, in the order they were applied.
 
+**New accounts are closed** until the ID and selfie checks are ready. People with accounts can still sign in. To open them, run `update private.settings set sign_ups = true` in the Supabase SQL editor, then set `signUps: true` in `assets/config.js`. Until the first is done, the database refuses new accounts whatever the site says.
+
 To switch accounts on, in the Supabase dashboard:
 
 1. **Authentication > Emails > SMTP Settings**: enter ZeptoMail's SMTP details, sending from `info@shuttlr.co.za`. Without this, codes only reach people on the Supabase team.

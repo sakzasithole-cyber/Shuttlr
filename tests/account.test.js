@@ -5,6 +5,7 @@ const { chromium } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path"), assert = require("assert");
 const root = path.join(__dirname, ".."), shots = process.env.SHOTS;
 const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+let signUps = true;
 const db = { companies: [], vehicles: [], drivers: [], profiles: [], ride_requests: [] }, codes = []; const welcomes = [], saves = []; let login = "thandi@example.com", spare = null, adding = null, asked = 0, idTrouble = ""; let mail = "unsent", emailDone = false, tickets = 0, ticketOk = true, pass = null, confirmed = false, reset = false, others = 0, factors = [], phoneOf = null, sent = null, smsDone = false, smsDown = false, smsCodes = true, down = false, n = 0;
 const user = () => ({ id: "11111111-1111-4111-8111-111111111111", aud: "authenticated", email: login, factors });
 const b64 = o => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -89,7 +90,7 @@ const server = http.createServer((req, res) => {
     let b = ""; req.on("data", d => b += d);
     return req.on("end", () => { const [code, out] = api(req, url, b && JSON.parse(b)); res.writeHead(code, { "content-type": "application/json" }).end(out && JSON.stringify(out)); });
   }
-  if (url.pathname === "/assets/config.js") return res.end(`window.SHUTTLR={database:{url:location.origin,key:"sb_publishable_test"},smsCodes:${smsCodes},contactEmail:"info@shuttlr.co.za",social:{}}`);
+  if (url.pathname === "/assets/config.js") return res.end(`window.SHUTTLR={database:{url:location.origin,key:"sb_publishable_test"},smsCodes:${smsCodes},signUps:${signUps},contactEmail:"info@shuttlr.co.za",social:{}}`);
   const file = path.join(root, url.pathname.endsWith("/") ? url.pathname + "index.html" : url.pathname);
   if (!fs.existsSync(file)) return res.writeHead(404).end();
   res.setHeader("content-type", types[path.extname(file)] || "text/plain"); res.end(fs.readFileSync(file));
@@ -221,6 +222,16 @@ const server = http.createServer((req, res) => {
     await press("Forgot password?"); await page.fill("#forgot-email", "thandi@example.com"); await press("Email me a code"); await page.fill("#code", "123456"); await press("Continue"); await see("Choose a new password"); await page.fill("#new-password", "derby day 2027"); await page.fill("#new-confirm", "derby day 2027"); await press("Save password"); await see("Hi, Thandi");
     await page.goto(base + "/"); assert.equal(await page.textContent(".sign-in"), "Account"); assert(!(await page.isVisible("[data-new-account]")));
     assert.equal(welcomes.filter(k => k === "rider").length, 1, "one passenger welcome");
+    // While new accounts are closed: nowhere offers one, and people who have one still get in
+    signUps = false; confirmed = true; pass = "derby day 2027"; const asks = codes.length;
+    for (const [where, name, to] of [["/app/account/", "Join the waiting list", "/#register"], ["/operators/account/", "Register my company", "/operators/register/"]]) {
+      await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem("shuttlr-signup", JSON.stringify({ email: "new@example.com" })); });
+      await page.goto(base + where + "?closed#new"); await see("New accounts aren't open yet"); assert(!(await page.isVisible("#up-step"))); assert.equal(await page.getByText("Create an account").filter({ visible: true }).count(), 0);
+      assert.equal(await page.getByRole("link", { name, exact: true }).getAttribute("href"), to); await shot("10-closed" + where.replace(/\//g, "-"));
+    }
+    for (const p of ["/", "/operators/register/", "/app/#rides"]) { await page.goto(base + p); await page.waitForFunction(() => [...document.querySelectorAll("[data-new-account], [data-sign-ups]")].every(x => x.hidden)); }
+    if (shots) { await page.goto(base + "/operators/register/"); await page.evaluate(() => { document.querySelector("[data-form]").hidden = true; document.getElementById("done").hidden = false; }); await page.locator("#register").screenshot({ path: `${shots}/11-registered.png` }); }
+    await page.goto(base + "/app/account/"); await page.fill("#email", login); await page.fill("#password", pass); await press("Sign in"); await see("Hi, Thandi"); assert.equal(codes.length, asks);
     assert.deepEqual(errors, []);
     console.log("All account page checks passed");
   } finally { await browser.close(); server.close(); }
