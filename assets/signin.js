@@ -5,7 +5,7 @@ window.Account = (() => {
   const { must } = ShuttlrDb, shuttle = document.body.dataset.account === "shuttle";
   const text = `
     <div class="who-tabs" data-tabs>
-      <a href="/account/"${shuttle ? "" : ' aria-current="page"'}>I need a ride</a><a href="/operators/account/"${shuttle ? ' aria-current="page"' : ""}>I drive a shuttle</a>
+      <a href="/app/account/"${shuttle ? "" : ' aria-current="page"'}>I need a ride</a><a href="/operators/account/"${shuttle ? ' aria-current="page"' : ""}>I drive a shuttle</a>
     </div>
     <div class="panel" id="in-step" data-step tabindex="-1" hidden>
       <h2>Sign in</h2>

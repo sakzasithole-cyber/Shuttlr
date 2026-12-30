@@ -51,7 +51,7 @@ Riders can add an event that isn't listed. It shows in the Riders tab with `NEW:
 
 ## Accounts
 
-Everyone signs in with an email and password, and confirms their email with a code. `/account/` is for passengers: their details and ride requests. `/operators/account/` is for shuttle companies: vehicles and drivers, with a second step each time they sign in: a code by email or from an authenticator app, whichever they pick (or by SMS once that's on). `assets/signin.js` is shared by both.
+Everyone signs in with an email and password, and confirms their email with a code. `/app/account/` is for passengers: their details and ride requests. `/operators/account/` is for shuttle companies: vehicles and drivers, with a second step each time they sign in: a code by email or from an authenticator app, whichever they pick (or by SMS once that's on). `assets/signin.js` is shared by both.
 
 The data is in Supabase. `supabase/migrations` holds the tables and the rules about who can see what, in the order they were applied.
 

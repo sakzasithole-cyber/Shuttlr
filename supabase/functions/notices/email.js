@@ -26,7 +26,7 @@ export const noticeEmail = n => {
 <div style="background:#f1f1ef;padding:20px 0"><table role="presentation" align="center" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;font-family:Arial,sans-serif;color:#17191c;font-size:17px;line-height:1.5">
 <tr><td style="background:#ffc629;padding:20px 28px 0;font-size:26px;font-weight:bold">Shuttlr</td></tr>
 <tr><td style="background:#ffc629;padding:12px 28px 22px;font-size:30px;line-height:1.15;font-weight:bold">${safe(title)}</td></tr>
-<tr><td style="padding:28px 28px 8px">${hi}${lines.map(l => `<p style="margin:0 0 16px">${safe(l)}</p>`).join("")}${button ? `<p style="margin:8px 0 22px"><a href="${SITE}/account/" style="background:#17191c;color:#ffffff;text-decoration:none;font-weight:bold;padding:15px 26px;border-radius:8px;display:inline-block">${safe(button)}</a></p>` : ""}${team ? "" : `<p style="margin:0 0 22px"><b>The Shuttlr family</b></p>`}</td></tr>
+<tr><td style="padding:28px 28px 8px">${hi}${lines.map(l => `<p style="margin:0 0 16px">${safe(l)}</p>`).join("")}${button ? `<p style="margin:8px 0 22px"><a href="${SITE}/app/account/" style="background:#17191c;color:#ffffff;text-decoration:none;font-weight:bold;padding:15px 26px;border-radius:8px;display:inline-block">${safe(button)}</a></p>` : ""}${team ? "" : `<p style="margin:0 0 22px"><b>The Shuttlr family</b></p>`}</td></tr>
 ${team ? "" : `<tr><td style="padding:16px 28px 26px;border-top:1px solid #e3e4e6;font-size:13px;color:#53575e">We'll never ask for your ID number, a selfie or your password by email or WhatsApp.</td></tr>`}</table></div></body></html>`;
   return { to: team ? TEAM : n.email, subject: title, html };
 };
