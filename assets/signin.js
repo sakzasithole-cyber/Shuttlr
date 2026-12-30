@@ -50,7 +50,7 @@ window.Account = (() => {
         <p class="status" role="alert"></p>
         <button class="btn" type="submit">Continue</button>
       </form>
-      <p class="links"><button class="add" type="button" id="again">Send a new code</button> <button class="add" type="button" data-go="in-step">Back to sign in</button></p>
+      <p class="links"><button class="add" type="button" id="again">Send a new code</button> <button class="add" type="button" id="code-back" data-go="in-step">Back to sign in</button> <button class="add" type="button" data-other>Get it another way</button></p>
     </div>
     <div class="panel" id="second-step" data-step tabindex="-1" hidden>
       <h2>One more code</h2>
@@ -60,6 +60,7 @@ window.Account = (() => {
         <p class="status" role="alert"></p>
         <button class="btn" type="submit">Continue</button>
       </form>
+      <p class="links"><button class="add" type="button" data-other>Get it another way</button></p>
       <p class="small">Lost your phone? Contact us at <a href="mailto:${SHUTTLR.contactEmail}">${SHUTTLR.contactEmail}</a>. We'll check it's really you before we reset this.</p>
     </div>
     <div class="panel" id="new-step" data-step tabindex="-1" hidden>
@@ -116,6 +117,7 @@ window.Account = (() => {
     if (err.code === "mfa_verification_failed") return "That code didn't match. Wait for the next one in the app and type that in.";
     if (err.code === "weak_password") return "That password is too easy to guess. Make it longer, or mix in numbers.";
     if (err.code === "same_password") return "That's your old password. Choose a different one.";
+    if (err.code === "over_email_send_rate_limit") return "We can't send another code yet. Wait a minute, then try again.";
     if (err.status === 429) return "That's a lot of tries. Wait a few minutes, then try again.";
     if (err.code === "email_address_invalid") return "That email address doesn't work. Check it and try again.";
     return "That didn't work. Check your connection and try again.";
@@ -145,7 +147,8 @@ window.Account = (() => {
   // What they typed in the register form, so they don't have to type it again
   const typed = () => { try { return JSON.parse(sessionStorage.getItem("shuttlr-signup")) || {}; } catch { return {}; } };
 
-  let db, enter, leave, user = null, email = "", password = "", resetting = false, factor = null;
+  let db, enter, leave, other, user = null, email = "", password = "", resetting = false, factor = null;
+  let ticket = null, second = false, typedIn = false; // while the second step is a code by email
 
   const peek = (f, on) => {
     f.type = on ? "text" : "password"; if (on) f.dataset.peeking = 1; else delete f.dataset.peeking;
@@ -159,8 +162,38 @@ window.Account = (() => {
     clear(); show(b.dataset.go);
   }));
 
+  // The second step comes with a way back to the choices
+  const choices = on => { document.querySelectorAll("[data-other]").forEach(b => b.hidden = !on); $("code-back").hidden = on; };
+  document.querySelectorAll("[data-other]").forEach(b => b.addEventListener("click", () => { second = false; other(); }));
+  const askApp = f => { factor = f; choices(!resetting); $("second-code").value = ""; show("second-step"); $("second-code").focus(); };
+
+  /* An emailed code is a sign-in of its own, so the password sign-in gets a ticket for it to hand in.
+     The database only counts it as the second step if both are there. */
+  const askEmail = async () => {
+    ticket = must(await db.rpc("start_email_step"));
+    if (!ticket) { // this sign-in didn't use the password
+      const was = user.email;
+      await db.auth.signOut({ scope: "local" }); if (user) out();
+      boxes.forEach(b => b.value = was); $("in-step").querySelector(".status").textContent = "Please sign in with your password first.";
+      return;
+    }
+    email = user.email; resetting = false;
+    must(await db.auth.signInWithOtp({ email, options: { shouldCreateUser: false } }));
+    second = true; typedIn = false; askCode();
+  };
+  // They've just proved their email and set a password, so there's no need to email them again
+  const both = async pass => {
+    const { url, key } = SHUTTLR.database, side = supabase.createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "shuttlr-check" } });
+    try {
+      must(await side.auth.signInWithPassword({ email, password: pass }));
+      must(await db.rpc("finish_email_step", { ticket: must(await side.rpc("start_email_step")) }));
+      await side.auth.signOut({ scope: "local" });
+    } catch (err) { console.error(err); } // they'll be asked for a second code instead
+  };
+
   const askCode = () => {
-    $("sent").replaceChildren(...(resetting
+    choices(second);
+    $("sent").replaceChildren(...(second ? ["We've sent a code to ", el("b", email), ". Check your spam folder if it isn't there in a minute."] : resetting
       ? ["If there's an account for ", el("b", email), ", we've sent it a code. Check your spam folder if it isn't there in a minute."]
       : ["We've sent a code to ", el("b", email), ". Check your spam folder if it isn't there in a minute. If you already have an account, sign in instead."]));
     $("code").value = ""; show("code-step"); $("code").focus();
@@ -184,18 +217,27 @@ window.Account = (() => {
     askCode();
   });
   onSend(formIn("code-step"), "Checking…", async v => {
+    if (second) {
+      if (!typedIn) must(await db.auth.verifyOtp({ email, token: v.code.replace(/\s/g, ""), type: "email" }));
+      typedIn = true; // if the next part fails, the code itself can't be used again
+      const ok = must(await db.rpc("finish_email_step", { ticket }));
+      second = false; ticket = null;
+      if (!ok) return other("That took too long. Please get a new code.");
+      return go(must(await db.auth.getUser()).user);
+    }
     const { user } = must(await db.auth.verifyOtp({ email, token: v.code.replace(/\s/g, ""), type: resetting ? "recovery" : "email" }));
     // Someone else may have tried this email before with a password of their own. Make sure it's this person's.
     if (!resetting && password) {
       const { error } = await db.auth.updateUser({ password });
       if (error && error.code !== "same_password") { await db.auth.signOut({ scope: "local" }); throw Object.assign(error, { plain: "Your email is confirmed, but we couldn't save your password. Go back and tap \"Forgot password?\" to set it." }); }
+      await both(password);
     }
     await go(user);
   });
   $("again").addEventListener("click", async e => {
     const out = $("code-step").querySelector(".status");
     e.target.disabled = true; out.textContent = "";
-    try { must(await (resetting ? db.auth.resetPasswordForEmail(email) : db.auth.resend({ type: "signup", email }))); out.textContent = "We've sent a new code. The old one no longer works."; }
+    try { must(await (second ? db.auth.signInWithOtp({ email, options: { shouldCreateUser: false } }) : resetting ? db.auth.resetPasswordForEmail(email) : db.auth.resend({ type: "signup", email }))); out.textContent = "We've sent a new code. The old one no longer works."; }
     catch (err) { out.textContent = why(err); }
     e.target.disabled = false;
   });
@@ -208,24 +250,24 @@ window.Account = (() => {
     const { user } = must(await db.auth.updateUser({ password: v.password }));
     resetting = false;
     await db.auth.signOut({ scope: "others" });
+    email = user.email; await both(v.password);
     await go(user);
   });
 
-  // Anyone with an authenticator app needs it before anything else, a new password included
+  // Someone with an authenticator app needs it to set a new password, so an inbox alone can't get past it
   const go = async who => {
-    const { currentLevel, nextLevel } = must(await db.auth.mfa.getAuthenticatorAssuranceLevel());
-    if (nextLevel === "aal2" && currentLevel !== "aal2") {
-      factor = must(await db.auth.mfa.listFactors()).totp.find(f => f.status === "verified");
-      show("second-step"); return $("second-code").focus();
+    if (resetting) {
+      const { currentLevel, nextLevel } = must(await db.auth.mfa.getAuthenticatorAssuranceLevel());
+      if (nextLevel === "aal2" && currentLevel !== "aal2") return askApp(must(await db.auth.mfa.listFactors()).totp.find(f => f.status === "verified"));
+      return show("new-step");
     }
-    if (resetting) return show("new-step");
     user = who; clear();
     $("who").firstElementChild.textContent = who.email; $("who").hidden = false;
     document.querySelectorAll(".sign-in").forEach(a => a.textContent = "Account");
-    await enter(who, currentLevel);
+    await enter(who);
   };
   const out = () => {
-    user = factor = null; resetting = false; clear();
+    user = factor = ticket = null; resetting = second = false; clear();
     $("who").hidden = true;
     document.querySelectorAll("form").forEach(f => f.reset());
     document.querySelectorAll(".sign-in").forEach(a => a.textContent = "Sign in");
@@ -233,8 +275,8 @@ window.Account = (() => {
   };
   $("out").addEventListener("click", async () => { await db.auth.signOut({ scope: "local" }); if (user) out(); });
 
-  const start = async (onEnter, onLeave) => {
-    enter = onEnter; leave = onLeave;
+  const start = async (onEnter, onLeave, onOther) => {
+    enter = onEnter; leave = onLeave; other = onOther;
     try {
       db = await ShuttlrDb.open();
       db.auth.onAuthStateChange(event => { if (event === "SIGNED_OUT" && user) out(); }); // e.g. signed out in another tab
@@ -249,5 +291,5 @@ window.Account = (() => {
       show("loading", false); $("loading").replaceChildren(el("p", "We couldn't get your account. Check your connection.", "status"), again);
     }
   };
-  return { $, el, must, show, why, onSend, formIn, phone, typed, start, go, db: () => db };
+  return { $, el, must, show, why, onSend, formIn, phone, typed, start, go, askApp, askEmail, db: () => db };
 })();

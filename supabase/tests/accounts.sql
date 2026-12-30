@@ -2,7 +2,7 @@
 begin;
 insert into auth.users (id, email) values ('00000000-0000-4000-8000-00000000000a', 'a@example.com'), ('00000000-0000-4000-8000-00000000000b', 'b@example.com');
 insert into auth.sessions (id, user_id) select ('00000000-0000-4000-8000-0000000000' || n || right(id::text, 1))::uuid, id from auth.users, generate_series(1, 2) n where email in ('a@example.com', 'b@example.com');
-create function pg_temp.be(who text, sign_in int default 1, aal text default 'aal1') returns void language sql as $$ select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-4000-8000-00000000000' || who, 'role', 'authenticated', 'session_id', '00000000-0000-4000-8000-0000000000' || sign_in || who, 'aal', aal)::text, true), set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-00000000000' || who, true) $$;
+create function pg_temp.be(who text, sign_in int default 1, aal text default 'aal1', amr text default 'otp') returns void language sql as $$ select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-4000-8000-00000000000' || who, 'role', 'authenticated', 'session_id', '00000000-0000-4000-8000-0000000000' || sign_in || who, 'aal', aal, 'amr', json_build_array(json_build_object('method', amr, 'timestamp', 1)))::text, true), set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-00000000000' || who, true) $$;
 create function pg_temp.refused(q text) returns void language plpgsql as $$
 begin
   begin execute q; exception when others then return; end;
@@ -52,8 +52,7 @@ select pg_temp.refused($$insert into public.drivers (company_id, name, status, c
 select pg_temp.refused($$update public.companies set owner_id = '00000000-0000-4000-8000-00000000000b'$$);
 select pg_temp.refused($$truncate public.companies cascade$$);
 
--- An authenticator app counts too, but not one added to an account that uses SMS
-reset role; select pg_temp.be('a', 2, 'aal2'); set local role authenticated; select pg_temp.is((select count(*) from public.companies), 0::bigint, 'app added by a thief');
+-- An authenticator app counts too
 reset role; insert into auth.users (id, email) values ('00000000-0000-4000-8000-00000000000c', 'c@example.com'); insert into auth.sessions (id, user_id) values ('00000000-0000-4000-8000-00000000001c', '00000000-0000-4000-8000-00000000000c');
 select pg_temp.start('c', 1, '+27840000000', '888888');
 insert into auth.mfa_factors (id, user_id, factor_type, status, created_at, updated_at) values (gen_random_uuid(), '00000000-0000-4000-8000-00000000000c', 'totp', 'verified', now(), now());
@@ -62,6 +61,22 @@ select pg_temp.is(pg_temp.start('c', 1, '+27840000000', '888888'), 'app', 'uses 
 select pg_temp.be('c', 1, 'aal2'); set local role authenticated;
 insert into public.companies (name, contact_name, mobile, area) values ('C', 'Cee', '0820000000', 'X'); select pg_temp.is((select count(*) from public.companies), 1::bigint, 'app works');
 reset role; select pg_temp.be('c', 1); set local role authenticated; select pg_temp.is((select count(*) from public.companies), 0::bigint, 'app needed every time');
+
+-- A code by email counts only together with the password. Sign-in 1 is the password, 2 the email code.
+reset role; insert into auth.users (id, email) values ('00000000-0000-4000-8000-00000000000d', 'd@example.com'); insert into auth.sessions (id, user_id) select ('00000000-0000-4000-8000-0000000000' || n || 'd')::uuid, '00000000-0000-4000-8000-00000000000d' from generate_series(1, 2) n;
+create temp table tickets (n int, t text); grant all on tickets to authenticated;
+select pg_temp.be('d', 2); set local role authenticated; select pg_temp.is(public.start_email_step(), null::text, 'no ticket for an inbox alone'); select pg_temp.is(public.finish_email_step('made up'), false, 'no ticket');
+reset role; select pg_temp.be('d', 1, 'aal1', 'password'); set local role authenticated; insert into tickets values (1, public.start_email_step()), (2, public.start_email_step());
+select pg_temp.is(public.finish_email_step((select t from tickets where n = 2)), false, 'a password alone'); select pg_temp.is(public.two_steps_done(), false, 'password is one step');
+select pg_temp.refused('select * from private.email_tickets'); select pg_temp.refused($$insert into private.email_sessions values ('00000000-0000-4000-8000-00000000001d', '00000000-0000-4000-8000-00000000000d')$$);
+reset role; select pg_temp.be('b', 2); set local role authenticated; select pg_temp.is(public.finish_email_step((select t from tickets where n = 2)), false, 'someone else''s ticket');
+reset role; update private.email_tickets set made_at = now() - interval '2 hours'; select pg_temp.be('d', 2); set local role authenticated; select pg_temp.is(public.finish_email_step((select t from tickets where n = 2)), false, 'old ticket');
+reset role; update private.email_tickets set made_at = now(); select pg_temp.be('d', 2); set local role authenticated; select pg_temp.is(public.finish_email_step((select t from tickets where n = 1)), false, 'only the newest ticket');
+select pg_temp.refused($$insert into public.companies (name, contact_name, mobile, area) values ('D', 'Dee', '0820000000', 'X')$$);
+select pg_temp.is(public.finish_email_step((select t from tickets where n = 2)), true, 'password and email'); select pg_temp.is(public.two_steps_done(), true, 'both steps');
+select pg_temp.is(public.finish_email_step((select t from tickets where n = 2)), false, 'a ticket works once');
+insert into public.companies (name, contact_name, mobile, area) values ('D', 'Dee', '0820000000', 'X'); select pg_temp.is((select count(*) from public.companies), 1::bigint, 'email works');
+reset role; select pg_temp.be('d', 1, 'aal1', 'password'); set local role authenticated; select pg_temp.is((select count(*) from public.companies), 0::bigint, 'the password sign-in still sees nothing');
 
 -- With only the email code, even the owner can't get to the company
 reset role; select pg_temp.be('a', 2); set local role authenticated;
@@ -96,6 +111,7 @@ select pg_temp.refused($$insert into public.drivers (company_id, name) select id
 
 reset role; select set_config('request.jwt.claims', '{"role":"anon"}', true), set_config('request.jwt.claim.sub', '', true); set local role anon;
 select pg_temp.refused('select * from public.' || t) from unnest(array['companies', 'vehicles', 'drivers', 'profiles', 'ride_requests']) t;
+select pg_temp.refused('select public.start_email_step()'); select pg_temp.refused('select public.two_steps_done()');
 select pg_temp.refused($$insert into public.ride_requests (event, leaving_from, people) values ('x', 'y', 1)$$);
 reset role;
 delete from auth.sessions where user_id = '00000000-0000-4000-8000-00000000000a'; select pg_temp.is((select count(*) from private.phone_sessions), 1::bigint, 'signing out ends it');

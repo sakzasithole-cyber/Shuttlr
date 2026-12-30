@@ -51,16 +51,16 @@ Riders can add an event that isn't listed. It shows in the Riders tab with `NEW:
 
 ## Accounts
 
-Everyone signs in with an email and password, and confirms their email with a code. `/account/` is for passengers: their details and ride requests. `/operators/account/` is for shuttle companies: vehicles and drivers, with a second step from an authenticator app (or by SMS once that's on). `assets/signin.js` is shared by both.
+Everyone signs in with an email and password, and confirms their email with a code. `/account/` is for passengers: their details and ride requests. `/operators/account/` is for shuttle companies: vehicles and drivers, with a second step each time they sign in: a code by email or from an authenticator app, whichever they pick (or by SMS once that's on). `assets/signin.js` is shared by both.
 
 The data is in Supabase. `supabase/migrations` holds the tables and the rules about who can see what, in the order they were applied.
 
 To switch accounts on, in the Supabase dashboard:
 
 1. **Authentication > Emails > SMTP Settings**: enter ZeptoMail's SMTP details, sending from `info@shuttlr.co.za`. Without this, codes only reach people on the Supabase team.
-2. **Authentication > Emails > Templates**: in "Confirm sign up" and "Reset password", replace the link with `Your Shuttlr code is {{ .Token }}`.
+2. **Authentication > Emails > Templates**: in "Confirm sign up", "Magic link or OTP" and "Reset password", replace the link with `Your Shuttlr code is {{ .Token }}`.
 3. **Authentication > URL Configuration**: set the site URL to `https://shuttlr.co.za`. Under **Sign In / Providers > Email**, set the minimum password length to 8.
-4. For SMS codes, **Edge Functions > Secrets**: add `BULKSMS_TOKEN_ID` and `BULKSMS_TOKEN_SECRET`, then set `smsCodes: true` in `assets/config.js`. Until then only the authenticator app is offered. Limits on how many are sent are in the `phone_step` migration.
+4. For SMS codes, **Edge Functions > Secrets**: add `BULKSMS_TOKEN_ID` and `BULKSMS_TOKEN_SECRET`, then set `smsCodes: true` in `assets/config.js`. Until then people choose between email and the authenticator app. Limits on how many are sent are in the `phone_step` migration.
 
 Never put those passwords in this repository. To approve a company, vehicle or driver, change its `status` in the Supabase table editor. Vehicles and drivers also need `checked_until`, the date the first of their documents runs out.
 

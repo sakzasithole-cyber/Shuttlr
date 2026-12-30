@@ -1,37 +1,37 @@
 /* Shuttle accounts: after signing in, a second step, then the company, its vehicles and drivers.
    The database decides who can see and change what (supabase/migrations). */
 (() => {
-  const { $, el, must, show, why, onSend, formIn, typed, start, go, db } = Account;
+  const { $, el, must, show, why, onSend, formIn, typed, start, go, askApp, askEmail, db } = Account;
   const { smsCodes } = window.SHUTTLR;
   let company = null, factor = null;
 
-  /* The second step: a code by SMS, or one from an authenticator app */
+  /* The second step: a code by email or SMS, or one from an authenticator app. They choose each time. */
   const sms = async body => {
     const { state, ends } = must(await db().functions.invoke("phone-code", { body }));
     const plain = {
       limit: "That's a lot of codes. Wait an hour, then try again.",
-      unsent: "We couldn't send the SMS. Try again, or use an app instead.",
+      unsent: "We couldn't send the SMS. Try again, or pick another way.",
       number: "That number can't get our SMSes. Use a South African cellphone number.",
-      wrong: "That code is wrong or has run out. Check it, or send a new one."
+      wrong: "That code is wrong or has run out. Check it, or send a new one.",
+      app: "This account uses an authenticator app. Use that, or get a code by email."
     }[state];
     if (plain) throw Object.assign(new Error(state), { plain });
     if (state === "error") throw new Error(state);
     if (ends) $("ends").textContent = ends;
     return state;
   };
-  const secondStep = async () => {
-    let state, problem = "";
-    try { state = await sms({}); } catch (err) { if (!err.plain) throw err; state = "again"; problem = err.plain; } // there's a number, but the SMS didn't go
-    if (state === "done") return editCompany();
-    $("sms-other").hidden = state !== "wait"; $("sms-lost").hidden = state === "wait"; // a number that's been proven can't be changed here
-    if (state === "phone") return smsCodes ? show("choose-step") : setUpApp();
-    askSms(problem);
-  };
-  const askSms = problem => { $("sms-code").value = ""; show("sms-step"); $("sms-step").querySelector(".status").textContent = problem || ""; $("sms-code").focus(); };
+  const choose = problem => { show("choose-step"); $("choose-step").querySelector(".status").textContent = problem || ""; };
+  const askSms = () => { $("sms-code").value = ""; show("sms-step"); $("sms-code").focus(); };
+  const picked = (id, act) => $(id).addEventListener("click", async e => {
+    const all = $("choose-step").querySelectorAll("button"), out = $("choose-step").querySelector(".status");
+    all.forEach(b => b.disabled = true); out.textContent = "";
+    try { await act(); } catch (err) { out.textContent = why(err); }
+    all.forEach(b => b.disabled = false);
+  });
+  picked("use-email", askEmail);
   let number = null; // only while it's being set up
   onSend(formIn("choose-step"), "Sending…", async v => {
     await sms({ phone: v.phone }); number = v.phone;
-    $("sms-other").hidden = false; $("sms-lost").hidden = true;
     askSms();
   });
   onSend(formIn("sms-step"), "Checking…", async v => {
@@ -46,20 +46,17 @@
     catch (err) { out.textContent = why(err); }
     e.target.disabled = false;
   });
-  $("sms-other").addEventListener("click", () => show("choose-step"));
-  $("use-sms").addEventListener("click", () => show("choose-step"));
-  $("use-sms").hidden = !smsCodes;
-  const setUpApp = async () => {
-    for (const f of must(await db().auth.mfa.listFactors()).all) must(await db().auth.mfa.unenroll({ factorId: f.id })); // left over from not finishing last time
+  document.querySelectorAll("[data-choose]").forEach(b => b.addEventListener("click", () => choose()));
+  $("by-sms").hidden = !smsCodes;
+  const useApp = async () => {
+    const all = must(await db().auth.mfa.listFactors()).all, ready = all.find(f => f.factor_type === "totp" && f.status === "verified");
+    if (ready) return askApp(ready);
+    for (const f of all) must(await db().auth.mfa.unenroll({ factorId: f.id })); // left over from not finishing last time
     factor = must(await db().auth.mfa.enroll({ factorType: "totp", friendlyName: "Authenticator app", issuer: "Shuttlr" }));
     $("lock-link").href = factor.totp.uri; $("key").textContent = factor.totp.secret; $("qr").src = factor.totp.qr_code;
     show("lock-step");
   };
-  $("use-app").addEventListener("click", async e => {
-    e.target.disabled = true;
-    try { await setUpApp(); } catch (err) { $("choose-step").querySelector(".status").textContent = why(err); }
-    e.target.disabled = false;
-  });
+  picked("use-app", useApp);
   onSend(formIn("lock-step"), "Checking…", async v => {
     must(await db().auth.mfa.challengeAndVerify({ factorId: factor.id, code: v.code.replace(/\s/g, "") }));
     formIn("lock-step").reset();
@@ -153,14 +150,14 @@
     show("home");
   };
   if (typed().type === "operator") $("phone").value = typed().mobile;
-  start(async (user, level) => {
-    // Without the second step the database answers as if there's no company
+  start(async () => {
+    if (!must(await db().rpc("two_steps_done"))) return choose();
     company = must(await db().from("companies").select().maybeSingle());
-    await (company ? home() : level === "aal2" ? editCompany() : secondStep());
+    await (company ? home() : editCompany());
   }, () => {
     company = factor = number = null;
     $("sign").hidden = true;
     document.querySelectorAll(".fleet, #details, #key").forEach(x => x.replaceChildren());
     $("lock-link").removeAttribute("href"); $("qr").removeAttribute("src");
-  });
+  }, choose);
 })();

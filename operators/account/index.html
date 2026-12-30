@@ -57,16 +57,20 @@
     <div id="signin"></div>
 
     <div class="panel" id="choose-step" data-step tabindex="-1" hidden>
-      <h2>Lock your account</h2>
-      <p class="note">Shuttle accounts need a second code when you sign in, so nobody can get in with your email alone. How would you like to get it?</p>
+      <h2>How do you want your code?</h2>
+      <p class="note">Shuttle accounts need a second code when you sign in. It keeps your account safe if someone gets your password.</p>
       <form novalidate>
-        <div class="field"><label for="phone">By SMS to this number</label><input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="25" placeholder="082 123 4567" required></div>
+        <button class="btn" type="button" id="use-email">Email me a code</button>
+        <p class="or">or</p>
+        <button class="btn light wide" type="button" id="use-app">Use an authenticator app</button>
+        <p class="small">Google Authenticator and Microsoft Authenticator are free. If you haven't used one with Shuttlr before, we'll help you set it up.</p>
+        <div id="by-sms" hidden>
+          <p class="or">or</p>
+          <div class="field"><label for="phone">By SMS to this number</label><input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="25" placeholder="082 123 4567" required></div>
+          <button class="btn light wide" type="submit">SMS me a code</button>
+        </div>
         <p class="status" role="alert"></p>
-        <button class="btn" type="submit">SMS me a code</button>
       </form>
-      <p class="or">or</p>
-      <button class="btn light wide" type="button" id="use-app">Use an authenticator app</button>
-      <p class="small">The app is free and works without signal. Google Authenticator and Microsoft Authenticator both work.</p>
     </div>
 
     <div class="panel" id="sms-step" data-step tabindex="-1" hidden>
@@ -77,13 +81,13 @@
         <p class="status" role="alert"></p>
         <button class="btn" type="submit">Continue</button>
       </form>
-      <p class="links"><button class="add" type="button" id="sms-again">Send a new code</button> <button class="add" type="button" id="sms-other">Change how I get it</button></p>
-      <p class="small" id="sms-lost">New number? Contact us at <span data-contact></span>. We'll check it's really you before we change it.</p>
+      <p class="links"><button class="add" type="button" id="sms-again">Send a new code</button> <button class="add" type="button" data-choose>Get it another way</button></p>
+      <p class="small">New number? Contact us at <span data-contact></span>. We'll check it's really you before we change it.</p>
     </div>
 
     <div class="panel" id="lock-step" data-step tabindex="-1" hidden>
-      <h2>Lock your account with an app</h2>
-      <p class="note">It gives you a second code when you sign in, so nobody can get in with your email alone. You only set it up once.</p>
+      <h2>Set up your authenticator app</h2>
+      <p class="note">It gives you a second code when you sign in, so nobody can get in with your password alone. You only set it up once.</p>
       <ol class="how">
         <li><b>1</b><div><h3>Get an authenticator app</h3><p>Google Authenticator and Microsoft Authenticator are both free.</p></div></li>
         <li><b>2</b><div><h3>Add Shuttlr to it</h3>
@@ -96,9 +100,9 @@
       <form novalidate>
         <div class="field"><label for="lock-code">Code from the app</label><input id="lock-code" name="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required></div>
         <p class="status" role="alert"></p>
-        <button class="btn" type="submit">Lock my account</button>
+        <button class="btn" type="submit">Finish</button>
       </form>
-      <p class="links"><button class="add" type="button" id="use-sms">Get it by SMS instead</button></p>
+      <p class="links"><button class="add" type="button" data-choose>Get it another way</button></p>
     </div>
 
     <div class="panel" id="company-step" data-step tabindex="-1" hidden>
