@@ -69,6 +69,8 @@ One ID number has one account. The first to give it holds it, and the next is to
 
 People can add a recovery email on their account page, and get back in with it if they lose their sign-in email (`supabase/functions/recovery`). It then becomes the sign-in email. Deploy `welcome`, `notices` and `recovery` with JWT checking off, because they check who is asking themselves.
 
+**Admin page:** `/admin/` shows what needs doing and is where accounts are verified, reviewed, paused and approved. It needs a password and an authenticator app. How to add an admin is at the top of the `_admin.sql` migration.
+
 Passengers' ID numbers are stored encrypted. If a lawyer confirms that a police or court request is valid, open one in the SQL editor with `select private.open_id('name@example.com', 'case number, who asked, and the order')`. Every use is recorded in `private.id_lookups`.
 
 After changing the database, run `supabase/tests/accounts.sql` on it. It checks the access rules and undoes itself.

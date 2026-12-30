@@ -53,7 +53,7 @@
     $("verify-title").textContent = title; $("verify-text").textContent = words; $("get-verified").hidden = me.status !== "unverified";
     $("help").hidden = !help; $("help").textContent = help || ""; $("help-status").textContent = ""; $("fix-id").hidden = me.status !== "in_use";
     // Nothing else to do here until it's sorted out
-    const stopped = ["in_use", "blocked"].includes(me.status);
+    const stopped = ["in_use", "blocked", "paused"].includes(me.status);
     document.querySelectorAll("[data-open]").forEach(p => { p.hidden = stopped; });
     if (stopped) return show("home");
     const [rides] = await Promise.all([ShuttlrDb.rides(), Account.recoveryBox()]);
