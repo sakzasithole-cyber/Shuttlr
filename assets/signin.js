@@ -30,7 +30,7 @@ window.Account = (() => {
         <div class="field"><label for="up-mobile">Phone number</label><input id="up-mobile" name="mobile" type="tel" autocomplete="tel" maxlength="25" placeholder="082 123 4567" required></div>
         `}<div class="field"><label for="up-email">Email</label><input id="up-email" name="email" type="email" autocomplete="username" maxlength="200" required></div>
         ${shuttle ? "" : `<div class="field"><label for="up-id">South African ID number</label><input id="up-id" name="id" inputmode="numeric" autocomplete="off" maxlength="16" required></div>
-        <p class="small under">We use it to check that it's you, and that each person has one account. We keep it locked away.</p>
+        <p class="small under">We use it to check that it's you, and that each person has one account. It's stored securely and isn't shared with shuttles or other passengers.</p>
         `}<div class="field"><label for="up-password">Choose a password <small>(at least 8 characters)</small></label><input id="up-password" name="password" type="password" autocomplete="new-password" maxlength="72" data-new required></div>
         <div class="field"><label for="up-confirm">Confirm password</label><input id="up-confirm" name="confirm" type="password" autocomplete="new-password" maxlength="72" data-same="up-password" required></div>
         <p class="links tight"><button class="add" type="button" data-peek="up-password up-confirm">Show passwords</button></p>
