@@ -65,6 +65,8 @@ To switch accounts on, in the Supabase dashboard:
 
 Never put those passwords in this repository. To approve a company, vehicle or driver, change its `status` in the Supabase table editor. Vehicles and drivers also need `checked_until`, the date the first of their documents runs out.
 
+One ID number has one account. The first to give it holds it, and the next is told it's in use and can ask for help. Once a person passes the ID and selfie check, run `select private.identity_passed(id) from auth.users where email = 'name@example.com'`: they go live and any other account with that number is blocked. If a blocked person asks for a review (they have 30 days), finish it with `select private.finish_review('name@example.com', true)` to let them back in, or `false` to block them for good. The `notices` function sends the emails.
+
 Passengers' ID numbers are stored encrypted. If a lawyer confirms that a police or court request is valid, open one in the SQL editor with `select private.open_id('name@example.com', 'case number, who asked, and the order')`. Every use is recorded in `private.id_lookups`.
 
 After changing the database, run `supabase/tests/accounts.sql` on it. It checks the access rules and undoes itself.

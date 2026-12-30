@@ -88,13 +88,16 @@
         <h2 id="verify-title"></h2>
         <p id="verify-text"></p>
         <button class="btn" type="button" id="get-verified">Get verified</button>
+        <button class="btn" type="button" id="help" hidden></button>
+        <p class="status" id="help-status" role="alert"></p>
+        <p class="links" id="fix-id" hidden><button class="add" type="button">Fix my ID number</button></p>
       </div>
-      <div class="panel">
+      <div class="panel" data-open>
         <h2>Your rides</h2>
         <ul class="fleet" id="rides"></ul>
         <a class="btn light" href="/app/#events">Find an event</a>
       </div>
-      <div class="panel">
+      <div class="panel" data-open>
         <h2>Your details</h2>
         <dl id="details"></dl>
         <button class="add" type="button" id="edit">Change my details</button>

@@ -5,7 +5,7 @@ const { chromium } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path"), assert = require("assert");
 const root = path.join(__dirname, ".."), shots = process.env.SHOTS;
 const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
-const db = { companies: [], vehicles: [], drivers: [], profiles: [], ride_requests: [] }, codes = []; const welcomes = [], saves = []; let idTrouble = ""; let mail = "unsent", emailDone = false, tickets = 0, ticketOk = true, pass = null, confirmed = false, reset = false, others = 0, factors = [], phoneOf = null, sent = null, smsDone = false, smsDown = false, smsCodes = true, down = false, n = 0;
+const db = { companies: [], vehicles: [], drivers: [], profiles: [], ride_requests: [] }, codes = []; const welcomes = [], saves = []; let asked = 0, idTrouble = ""; let mail = "unsent", emailDone = false, tickets = 0, ticketOk = true, pass = null, confirmed = false, reset = false, others = 0, factors = [], phoneOf = null, sent = null, smsDone = false, smsDown = false, smsCodes = true, down = false, n = 0;
 const user = () => ({ id: "11111111-1111-4111-8111-111111111111", aud: "authenticated", email: "thandi@example.com", factors });
 const b64 = o => Buffer.from(JSON.stringify(o)).toString("base64url");
 const session = (aal, how = "otp") => ({ access_token: `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: user().id, aal, amr: [{ method: how, timestamp: 1 }], exp: Math.floor(Date.now() / 1000) + 3600, session_id: "s" })}.c2ln`, token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: "r" + n++, user: user() });
@@ -25,6 +25,7 @@ const api = (req, url, body) => {
     if (idTrouble) return [400, { code: "P0001", message: idTrouble }];
     db.profiles[0] = { id: "p", status: "unverified", ...old, name: body.p_name, surname: body.p_surname, mobile: body.p_mobile, has_id: true }; return [200, db.profiles[0]];
   }
+  if (p === "/rest/v1/rpc/ask_for_help") { asked++; db.profiles[0][db.profiles[0].status === "blocked" ? "review_asked_at" : "help_asked_at"] = new Date().toISOString(); return [200, db.profiles[0]]; }
   if (p === "/auth/v1/resend") { codes.push(body.email); return [200, {}]; }
   if (p === "/auth/v1/recover") { codes.push(body.email); reset = true; return [200, {}]; }
   if (p === "/auth/v1/verify") {
@@ -183,7 +184,11 @@ const server = http.createServer((req, res) => {
     assert.deepEqual(db.ride_requests.map(r => r.event), ["Older one", "Soweto Derby"]); assert.equal(await page.evaluate(() => localStorage.getItem("shuttlr-rides")), "[]");
     await page.reload(); await see("Hi, Thandi"); assert.equal(db.ride_requests.length, 2, "moved once");
     await press("Change my details"); assert.equal(await page.inputValue("#id"), ""); await page.fill("#surname", "Dube"); await press("Save"); await see("Thandi Dube"); assert.equal(saves.at(-1).p_id, null);
-    db.profiles[0].status = "duplicate"; await page.reload(); await see("already has a Shuttlr account"); assert(!(await page.isVisible("#get-verified"))); await shot("9-duplicate");
+    // Someone else has this ID number: get help or fix it, and nothing else until then
+    Object.assign(db.profiles[0], { status: "in_use" }); await page.goto(base + "/app/#rides"); await see("already in use"); await page.click("#verify"); await see("This ID number is already in use"); assert(!(await page.isVisible("#get-verified")) && !(await page.isVisible("#rides"))); await shot("9-in-use");
+    await press("Fix my ID number"); await page.waitForSelector("#id:visible"); await press("Cancel"); await press("Get help"); await see("We've got your request"); assert.equal(asked, 1); assert(!(await page.isVisible("#help"))); await shot("9-asked");
+    Object.assign(db.profiles[0], { status: "blocked", blocked_at: new Date(Date.now() - 29 * 864e5).toISOString() }); await page.reload(); await see("This account is blocked"); assert(!(await page.isVisible("#fix-id")) && !(await page.isVisible("#edit"))); await shot("9-blocked"); await press("Ask for a review"); await see("We're reviewing your account"); assert.equal(asked, 2);
+    db.profiles[0].review_refused_at = "2026-01-01"; await page.reload(); await see("permanently blocked"); Object.assign(db.profiles[0], { review_refused_at: null, review_asked_at: null, blocked_at: new Date(Date.now() - 31 * 864e5).toISOString() }); await page.reload(); await see("permanently blocked"); assert(!(await page.isVisible("#help")));
     db.profiles[0].status = "live"; await page.reload(); await see("You're verified"); await press("Change my details"); assert(!(await page.isVisible("#id"))); await press("Cancel");
     await page.goto(base + "/app/#rides"); await see("1 person from Soweto"); assert.equal(await page.textContent(".sign-in"), "Account"); assert(!(await page.isVisible("[data-new-account]"))); assert(!(await page.isVisible("#verify")), "already verified");
     await page.goto(base + "/app/?z#ride/Ultra"); await page.waitForFunction(() => document.getElementById("email").value === "thandi@example.com" && document.getElementById("name").value === "Thandi Dube");

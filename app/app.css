@@ -142,4 +142,4 @@ button:active, .ride:active, .go:active, .btn:active { transform: scale(.96); } 
 .pin[aria-pressed=true] { z-index: 2; } .pin[aria-pressed=true]::before { background: var(--ink); } .pin[aria-pressed=true] span { color: var(--taxi); }
 .tip { margin: 12px 0 0; color: var(--soft); } .directions { display: inline-block; font-weight: 650; padding: 6px 0; } #list h2:focus { outline: none; }
 
-#verify { background: #fff3cf; margin: 14px 0; } #verify .ride { padding: 0 18px; white-space: nowrap; flex: none; }
+#verify { background: #fff3cf; margin: 14px 0; } #verify i { font-style: normal; } #verify .ride { padding: 0 18px; white-space: nowrap; flex: none; }
