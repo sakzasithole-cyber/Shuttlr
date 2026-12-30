@@ -275,6 +275,16 @@ window.Account = (() => {
   };
   $("out").addEventListener("click", async () => { await db.auth.signOut({ scope: "local" }); if (user) out(); });
 
+  /* The welcome email. The server sends it once, and this remembers not to ask again. */
+  const welcome = async kind => {
+    const mark = `shuttlr-welcomed-${kind}-${user.id}`;
+    try {
+      if (localStorage.getItem(mark)) return;
+      const { state } = must(await db.functions.invoke("welcome", { body: { kind } }));
+      if (state === "sent" || state === "done") localStorage.setItem(mark, "1");
+    } catch (err) { console.error(err); } // it tries again next time
+  };
+
   const start = async (onEnter, onLeave, onOther) => {
     enter = onEnter; leave = onLeave; other = onOther;
     try {
@@ -291,5 +301,5 @@ window.Account = (() => {
       show("loading", false); $("loading").replaceChildren(el("p", "We couldn't get your account. Check your connection.", "status"), again);
     }
   };
-  return { $, el, must, show, why, onSend, formIn, phone, typed, start, go, askApp, askEmail, db: () => db };
+  return { $, el, must, show, why, onSend, formIn, phone, typed, start, go, askApp, askEmail, welcome, db: () => db };
 })();

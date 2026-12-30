@@ -19,7 +19,9 @@
   $("cancel").addEventListener("click", () => show("home"));
   const home = async () => {
     $("hello").textContent = "Hi, " + me.name.trim().split(/\s+/)[0];
-    $("details").replaceChildren(...[["Name", me.name], ["WhatsApp", me.mobile || "Not added"]].map(([k, v]) => { const d = el("div", ""); d.append(el("dt", k), el("dd", v)); return d; }));
+    $("details").replaceChildren(...[["Name", me.name], ["WhatsApp", me.mobile || "Not added"], ["Account", {
+      live: "Verified", paused: "Paused. Contact us to sort it out.", duplicate: "Not valid. This ID already has a Shuttlr account."
+    }[me.status] || "Not verified yet. We'll check your ID and a selfie before your first booking, and tell you when it's time."]].map(([k, v]) => { const d = el("div", ""); d.append(el("dt", k), el("dd", v)); return d; }));
     const rides = await ShuttlrDb.rides();
     $("rides").replaceChildren(...(rides.length ? rides.map(r => {
       const li = el("li", ""), box = el("div", "");
@@ -27,6 +29,7 @@
       li.append(box); return li;
     }) : [el("li", "You haven't asked for a ride yet.", "none")]));
     show("home");
+    Account.welcome("rider");
   };
   start(async () => {
     me = must(await Account.db().from("profiles").select().maybeSingle());

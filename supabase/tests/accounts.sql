@@ -96,6 +96,20 @@ select pg_temp.refused($$insert into public.vehicles (company_id, plate, make, s
 select pg_temp.refused($$insert into public.drivers (company_id, name) select id, 'x' from ids$$);
 update public.vehicles set seats = 80; delete from public.drivers; delete from public.ride_requests;
 
+-- One welcome email each, after their details are saved
+reset role; select pg_temp.is((select state || name from private.start_welcome('00000000-0000-4000-8000-00000000000a', 'rider')), 'sendAnn', 'welcome'); select pg_temp.is((select state from private.start_welcome('00000000-0000-4000-8000-00000000000a', 'rider')), 'done', 'welcome once');
+select pg_temp.is((select state from private.start_welcome('00000000-0000-4000-8000-00000000000a', 'shuttle')), 'send', 'shuttle welcome'); select pg_temp.is((select state from private.start_welcome('00000000-0000-4000-8000-00000000000b', 'rider')), 'early', 'no details yet');
+select pg_temp.be('a'); set local role authenticated; select pg_temp.refused('select * from private.welcomes'); select pg_temp.refused($$select private.start_welcome('00000000-0000-4000-8000-00000000000a', 'rider')$$);
+
+-- A passenger's account goes live after the ID check, and one ID gets one account
+reset role; insert into public.profiles (id, name) values ('00000000-0000-4000-8000-00000000000b', 'Bo');
+select pg_temp.be('b'); set local role authenticated; select pg_temp.is((select status from public.profiles), 'unverified', 'starts unverified');
+select pg_temp.refused($$update public.profiles set status = 'live'$$); select pg_temp.refused($$insert into public.profiles (name, status) values ('x', 'live')$$); select pg_temp.refused('select * from private.identities'); select pg_temp.refused($$select private.identity_passed('00000000-0000-4000-8000-00000000000b', sha256('1'))$$);
+reset role; select pg_temp.is(private.identity_passed('00000000-0000-4000-8000-00000000000a', sha256('1')), 'live', 'first account'); select pg_temp.is(private.identity_passed('00000000-0000-4000-8000-00000000000b', sha256('1')), 'duplicate', 'same ID, other email');
+select pg_temp.is(private.identity_passed('00000000-0000-4000-8000-00000000000a', sha256('1')), 'live', 'checked again'); select pg_temp.is(private.identity_passed('00000000-0000-4000-8000-00000000000b', sha256('2')), 'live', 'their own ID');
+select pg_temp.is(private.identity_passed('00000000-0000-4000-8000-00000000000a', sha256('3')), 'live', 'a second ID does not replace the first'); select pg_temp.is((select count(*) from private.identities), 2::bigint, 'one each');
+update public.profiles set status = 'paused' where id = '00000000-0000-4000-8000-00000000000a'; select pg_temp.is(private.identity_passed('00000000-0000-4000-8000-00000000000a', sha256('1')), 'paused', 'a check does not undo a pause');
+
 -- Shuttlr approves. A change by the owner needs a new check, but a new phone number doesn't.
 reset role;
 select pg_temp.is((select seats::int from public.vehicles where plate = 'AB12CDGP'), 14, 'b changed nothing');

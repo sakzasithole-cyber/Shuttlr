@@ -5,7 +5,7 @@ const { chromium } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path"), assert = require("assert");
 const root = path.join(__dirname, ".."), shots = process.env.SHOTS;
 const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
-const db = { companies: [], vehicles: [], drivers: [], profiles: [], ride_requests: [] }, codes = []; let emailDone = false, tickets = 0, ticketOk = true, pass = null, confirmed = false, reset = false, others = 0, factors = [], phoneOf = null, sent = null, smsDone = false, smsDown = false, smsCodes = true, down = false, n = 0;
+const db = { companies: [], vehicles: [], drivers: [], profiles: [], ride_requests: [] }, codes = []; const welcomes = []; let mail = "unsent", emailDone = false, tickets = 0, ticketOk = true, pass = null, confirmed = false, reset = false, others = 0, factors = [], phoneOf = null, sent = null, smsDone = false, smsDown = false, smsCodes = true, down = false, n = 0;
 const user = () => ({ id: "11111111-1111-4111-8111-111111111111", aud: "authenticated", email: "thandi@example.com", factors });
 const b64 = o => Buffer.from(JSON.stringify(o)).toString("base64url");
 const session = (aal, how = "otp") => ({ access_token: `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: user().id, aal, amr: [{ method: how, timestamp: 1 }], exp: Math.floor(Date.now() / 1000) + 3600, session_id: "s" })}.c2ln`, token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: "r" + n++, user: user() });
@@ -39,6 +39,7 @@ const api = (req, url, body) => {
   if (f && req.method === "DELETE") { factors = factors.filter(x => x.id !== f[1]); return [200, { id: f[1] }]; }
   if (f && f[2] === "/challenge") return [200, { id: "c1", type: "totp", expires_at: 9e9 }];
   if (f && f[2] === "/verify") { if (body.code !== "654321") return [422, { error_code: "mfa_verification_failed", message: "Invalid TOTP code entered" }]; factors.find(x => x.id === f[1]).status = "verified"; return [200, session("aal2")]; }
+  if (p === "/functions/v1/welcome") { welcomes.push(body.kind); return [200, { state: mail }]; }
   if (p === "/functions/v1/phone-code") {
     if (body.code) { if (body.code !== "777777" || !sent) return [200, { state: "wrong" }]; phoneOf = sent; smsDone = true; return [200, { state: "done" }]; }
     if (smsDone) return [200, { state: "done" }];
@@ -110,6 +111,8 @@ const server = http.createServer((req, res) => {
     await page.reload(); await see("Your company is approved."); await see("Approved until 31 August 2099"); await see("Documents ran out on 31 January 2020"); await see("Waiting for our safety check"); await shot("5-home");
     await press("Remove Lerato K"); await press("Keep"); await press("Remove Lerato K"); await press("Yes, remove Lerato K"); await page.getByText("Lerato K").waitFor({ state: "detached" }); assert.equal(db.drivers.length, 1);
     await press("Change company details"); await see("need to check it again"); await page.fill("#mobile", "083 111 1111"); await press("Save"); await see("+27831111111");
+    assert(welcomes.length > 1 && welcomes.every(k => k === "shuttle"), "asks again until it's sent"); mail = "sent"; await page.reload(); await see("Your company is approved."); await page.waitForFunction(() => Object.keys(localStorage).some(k => k.startsWith("shuttlr-welcomed-shuttle")));
+    { const had = welcomes.length; await page.reload(); await see("Your company is approved."); await page.waitForTimeout(300); assert.equal(welcomes.length, had, "sent once"); }
     down = true; await press("Remove Sipho D"); await press("Yes, remove Sipho D"); await see("That didn't work"); await see("Sipho D"); down = false;
     await page.setViewportSize({ width: 1280, height: 900 }); await shot("6-computer"); await page.setViewportSize({ width: 390, height: 844 });
 
@@ -159,12 +162,13 @@ const server = http.createServer((req, res) => {
     await page.fill("#name", "Thandi M"); await page.fill("#mobile", "12"); await press("Save"); await see("Check the number"); await page.fill("#mobile", "082 123 4567"); await press("Save"); await see("Hi, Thandi"); await see("3 people from Soweto"); await shot("9-rides");
     assert.deepEqual(db.ride_requests.map(r => r.event), ["Older one", "Soweto Derby"]); assert.equal(await page.evaluate(() => localStorage.getItem("shuttlr-rides")), "[]");
     await page.reload(); await see("Hi, Thandi"); assert.equal(db.ride_requests.length, 2, "moved once");
-    await press("Change my details"); await page.fill("#mobile", ""); await press("Save"); await see("Not added"); assert.equal(db.profiles[0].mobile, null);
+    await press("Change my details"); await page.fill("#mobile", ""); await press("Save"); await see("Not added"); await see("Not verified yet"); db.profiles[0].status = "duplicate"; await page.reload(); await see("already has a Shuttlr account"); db.profiles[0].status = "live"; await page.reload(); await see("Verified"); assert.equal(db.profiles[0].mobile, null);
     await page.goto(base + "/app/#rides"); await see("1 person from Soweto"); assert.equal(await page.textContent(".sign-in"), "Account"); assert(!(await page.isVisible("[data-new-account]")));
     await page.goto(base + "/app/?z#ride/Ultra"); await page.waitForFunction(() => document.getElementById("email").value === "thandi@example.com" && document.getElementById("name").value === "Thandi M");
     await page.goto(base + "/account/"); await see("Hi, Thandi"); await press("Sign out"); await see("New to Shuttlr?"); assert(!(await page.content()).includes("Soweto Derby"));
     await press("Forgot password?"); await page.fill("#forgot-email", "thandi@example.com"); await press("Email me a code"); await page.fill("#code", "123456"); await press("Continue"); await see("Choose a new password"); await page.fill("#new-password", "derby day 2027"); await press("Save password"); await see("Hi, Thandi");
     await page.goto(base + "/"); assert.equal(await page.textContent(".sign-in"), "Account"); assert(!(await page.isVisible("[data-new-account]")));
+    assert.equal(welcomes.filter(k => k === "rider").length, 1, "one passenger welcome");
     assert.deepEqual(errors, []);
     console.log("All account page checks passed");
   } finally { await browser.close(); server.close(); }

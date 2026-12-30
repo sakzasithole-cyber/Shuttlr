@@ -148,6 +148,7 @@
     }));
     await Promise.all(Object.keys(lists).map(draw));
     show("home");
+    Account.welcome("shuttle");
   };
   if (typed().type === "operator") $("phone").value = typed().mobile;
   start(async () => {
