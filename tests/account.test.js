@@ -90,7 +90,7 @@ const server = http.createServer((req, res) => {
     let b = ""; req.on("data", d => b += d);
     return req.on("end", () => { const [code, out] = api(req, url, b && JSON.parse(b)); res.writeHead(code, { "content-type": "application/json" }).end(out && JSON.stringify(out)); });
   }
-  if (url.pathname === "/assets/config.js") return res.end(`window.SHUTTLR={database:{url:location.origin,key:"sb_publishable_test"},smsCodes:${smsCodes},signUps:${signUps},contactEmail:"info@shuttlr.co.za",social:{}}`);
+  if (url.pathname === "/assets/config.js") return res.end(`window.SHUTTLR={database:{url:location.origin,key:"sb_publishable_test"},smsCodes:${smsCodes},signUps:${signUps},tryCode:"724af4f1b65b6ebefbbb8a1fdc7a7a7eb21721523ab50682a30dd1e151c3acc8",contactEmail:"info@shuttlr.co.za",social:{}}`);
   const file = path.join(root, url.pathname.endsWith("/") ? url.pathname + "index.html" : url.pathname);
   if (!fs.existsSync(file)) return res.writeHead(404).end();
   res.setHeader("content-type", types[path.extname(file)] || "text/plain"); res.end(fs.readFileSync(file));
@@ -229,6 +229,11 @@ const server = http.createServer((req, res) => {
       await page.goto(base + where + "?closed#new"); await see("New accounts aren't open yet"); assert(!(await page.isVisible("#up-step"))); assert.equal(await page.getByText("Create an account").filter({ visible: true }).count(), 0);
       assert.equal(await page.getByRole("link", { name, exact: true }).getAttribute("href"), to); await shot("10-closed" + where.replace(/\//g, "-"));
     }
+    // The private link shows the form, on both sides, and a wrong one doesn't
+    await page.evaluate(() => sessionStorage.clear()); await page.goto(base + "/app/account/?a#try-wrong"); await see("New accounts aren't open yet"); assert(!(await page.isVisible("#up-step")));
+    await page.goto(base + "/app/account/?b#try-testcode1"); await page.locator("#up-id").waitFor(); await shot("12-private"); await press("I already have an account"); assert(!(await page.isVisible("[data-closed]")));
+    await page.getByRole("link", { name: "I drive a shuttle" }).click(); await page.waitForURL("**/operators/account/"); await press("Create an account"); await see("For shuttle companies");
+    await page.evaluate(() => sessionStorage.clear()); await page.reload(); await see("New accounts aren't open yet");
     for (const p of ["/", "/operators/register/", "/app/#rides"]) { await page.goto(base + p); await page.waitForFunction(() => [...document.querySelectorAll("[data-new-account], [data-sign-ups]")].every(x => x.hidden)); }
     if (shots) { await page.goto(base + "/operators/register/"); await page.evaluate(() => { document.querySelector("[data-form]").hidden = true; document.getElementById("done").hidden = false; }); await page.locator("#register").screenshot({ path: `${shots}/11-registered.png` }); }
     await page.goto(base + "/app/account/"); await page.fill("#email", login); await page.fill("#password", pass); await press("Sign in"); await see("Hi, Thandi"); assert.equal(codes.length, asks);

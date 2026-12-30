@@ -55,7 +55,7 @@ Everyone signs in with an email and password, and confirms their email with a co
 
 The data is in Supabase. `supabase/migrations` holds the tables and the rules about who can see what, in the order they were applied.
 
-**New accounts are hidden** on the site until the ID and selfie checks are ready. People with accounts can still sign in. To show them again, set `signUps: true` in `assets/config.js`. This only hides the form; the database still accepts new accounts.
+**New accounts are hidden** on the site until the ID and selfie checks are ready. People with accounts can still sign in. To show them again, set `signUps: true` in `assets/config.js`. This only hides the form; the database still accepts new accounts. For testing, `/app/account/#try-CODE` still shows the form (see `tryCode` in `assets/config.js`; the code itself is never kept here).
 
 To switch accounts on, in the Supabase dashboard:
 

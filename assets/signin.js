@@ -2,7 +2,8 @@
    and each page says what to do once someone is in: Account.start(signedIn, signedOut). */
 window.Account = (() => {
   const $ = id => document.getElementById(id);
-  const { must } = ShuttlrDb, shuttle = document.body.dataset.account === "shuttle", open = SHUTTLR.signUps !== false;
+  const { must } = ShuttlrDb, shuttle = document.body.dataset.account === "shuttle";
+  let open = SHUTTLR.signUps !== false;
   const text = `
     <div class="who-tabs" data-tabs>
       <a href="/app/account/"${shuttle ? "" : ' aria-current="page"'}>I need a ride</a><a href="/operators/account/"${shuttle ? ' aria-current="page"' : ""}>I drive a shuttle</a>
@@ -17,8 +18,9 @@ window.Account = (() => {
         <button class="btn" type="submit">Sign in</button>
       </form>
       <p class="or">New to Shuttlr?</p>
-      ${open ? `<button class="btn light wide" type="button" data-go="up-step">Create an account</button>` : `<p class="note">New accounts aren't open yet. ${shuttle ? "Register your company" : "Join the waiting list"} and we'll contact you when they are.</p>
-      <a class="btn light wide" href="${shuttle ? "/operators/register/" : "/#register"}">${shuttle ? "Register my company" : "Join the waiting list"}</a>`}
+      <button class="btn light wide" type="button" data-go="up-step" data-open>Create an account</button>
+      <div data-closed><p class="note">New accounts aren't open yet. ${shuttle ? "Register your company" : "Join the waiting list"} and we'll contact you when they are.</p>
+      <a class="btn light wide" href="${shuttle ? "/operators/register/" : "/#register"}">${shuttle ? "Register my company" : "Join the waiting list"}</a></div>
     </div>
     <div class="panel" id="up-step" data-step tabindex="-1" hidden>
       <h2>Create an account</h2>
@@ -413,8 +415,21 @@ window.Account = (() => {
     } catch (err) { console.error(err); } // it tries again next time
   };
 
+  // The private link shows the form while new accounts are hidden, until the tab is closed. Only the form is hidden, so this isn't a lock.
+  const invited = async () => {
+    try {
+      const code = (location.hash.match(/^#try-(\w+)$/) || [])[1] || sessionStorage.getItem("shuttlr-try");
+      if (!code || !SHUTTLR.tryCode) return false;
+      const sum = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code)));
+      if ([...sum].map(b => b.toString(16).padStart(2, "0")).join("") !== SHUTTLR.tryCode) return false;
+      sessionStorage.setItem("shuttlr-try", code); // so it carries over to the other tab, passenger or shuttle
+      return true;
+    } catch { return false; }
+  };
   const start = async (onEnter, onLeave, onOther) => {
     enter = onEnter; leave = onLeave; other = onOther;
+    open = open || await invited();
+    document.querySelectorAll("[data-open]").forEach(b => b.hidden = !open); document.querySelectorAll("[data-closed]").forEach(b => b.hidden = open);
     try {
       db = await ShuttlrDb.open();
       db.auth.onAuthStateChange(event => { if (event === "SIGNED_OUT" && user) out(); }); // e.g. signed out in another tab
@@ -422,7 +437,7 @@ window.Account = (() => {
       if (session) return await go(session.user);
       const was = typed().email;
       if (was) boxes.forEach(b => b.value = was);
-      show(open && (was || location.hash === "#new") ? "up-step" : "in-step", false);
+      show(open && (was || /^#(new$|try-)/.test(location.hash)) ? "up-step" : "in-step", false);
     } catch (err) {
       console.error(err);
       const again = el("button", "Try again", "btn"); again.addEventListener("click", () => location.reload());

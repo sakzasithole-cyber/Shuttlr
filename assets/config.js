@@ -15,6 +15,10 @@ window.SHUTTLR = {
   // Shows the form for creating an account. While it's false they're sent to the waiting list, and people with accounts can still sign in.
   signUps: false,
 
+  // A private link still shows the form, for testing: /app/account/#try-CODE. This is only the code's SHA-256, so the code
+  // can't be read from here. To end the link, empty this. To make a new one, put a new code's SHA-256 here.
+  tryCode: "249c153f7008efbbf4535515ba78021a719df1ad706ec53785768bdc1f7eef8b",
+
   // Offers sign-in codes by SMS as well as the authenticator app. Turn it on once BulkSMS is set up. See README.md.
   smsCodes: false,
 
