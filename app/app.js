@@ -255,6 +255,8 @@
       const a = make("a", "go", "Find an event"); a.href = "#events";
       $("mine").replaceChildren(make("p", "empty", "You haven't joined a waiting list yet. The rides you ask for will show here."), a);
     };
+    $("verify").hidden = true;
+    if (ShuttlrDb.signedIn()) ShuttlrDb.me().then(me => { $("verify").hidden = me?.status !== "unverified"; }).catch(console.error);
     if (ShuttlrDb.signedIn()) $("mine").replaceChildren(make("p", "empty", "Getting your rides…"));
     try { show(await ShuttlrDb.rides()); }
     catch (err) { console.error(err); $("mine").replaceChildren(make("p", "empty", "We couldn't get your rides. Check your connection and open this page again.")); }

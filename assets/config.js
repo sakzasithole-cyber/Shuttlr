@@ -15,6 +15,9 @@ window.SHUTTLR = {
   // Offers sign-in codes by SMS as well as the authenticator app. Turn it on once BulkSMS is set up. See README.md.
   smsCodes: false,
 
+  // Opens the camera on the "Get verified" page. Turn it on once an ID checking service is connected.
+  selfieChecks: false,
+
   // Shown in the footer and on the privacy page once filled in.
   contactEmail: "info@shuttlr.co.za",
 

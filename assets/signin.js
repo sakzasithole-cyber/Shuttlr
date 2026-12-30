@@ -23,9 +23,17 @@ window.Account = (() => {
       <h2>Create an account</h2>
       <p class="note">${shuttle ? "For shuttle companies. It's free." : "Keep your ride requests in one place, on any phone. It's free."}</p>
       <form novalidate>
-        <div class="field"><label for="up-email">Email</label><input id="up-email" name="email" type="email" autocomplete="username" maxlength="200" required></div>
-        <div class="field"><label for="up-password">Choose a password <small>(at least 8 characters)</small></label><input id="up-password" name="password" type="password" autocomplete="new-password" maxlength="72" data-new required></div>
-        <p class="links tight"><button class="add" type="button" data-peek="up-password">Show password</button></p>
+        ${shuttle ? "" : `<div class="pair">
+          <div class="field"><label for="up-name">Name</label><input id="up-name" name="name" autocomplete="given-name" maxlength="100" required></div>
+          <div class="field"><label for="up-surname">Surname</label><input id="up-surname" name="surname" autocomplete="family-name" maxlength="100" required></div>
+        </div>
+        <div class="field"><label for="up-mobile">Phone number</label><input id="up-mobile" name="mobile" type="tel" autocomplete="tel" maxlength="25" placeholder="082 123 4567" required></div>
+        `}<div class="field"><label for="up-email">Email</label><input id="up-email" name="email" type="email" autocomplete="username" maxlength="200" required></div>
+        ${shuttle ? "" : `<div class="field"><label for="up-id">South African ID number</label><input id="up-id" name="id" inputmode="numeric" autocomplete="off" maxlength="16" required></div>
+        <p class="small under">We use it to check that it's you, and that each person has one account. We keep it locked away.</p>
+        `}<div class="field"><label for="up-password">Choose a password <small>(at least 8 characters)</small></label><input id="up-password" name="password" type="password" autocomplete="new-password" maxlength="72" data-new required></div>
+        <div class="field"><label for="up-confirm">Confirm password</label><input id="up-confirm" name="confirm" type="password" autocomplete="new-password" maxlength="72" data-same="up-password" required></div>
+        <p class="links tight"><button class="add" type="button" data-peek="up-password up-confirm">Show passwords</button></p>
         <p class="status" role="alert"></p>
         <button class="btn" type="submit">Create account</button>
         <p class="small">See how we use your details in our <a href="/privacy/">privacy notice</a>.</p>
@@ -68,7 +76,8 @@ window.Account = (() => {
       <p class="note">Any other phone or computer that's signed in will be signed out.</p>
       <form novalidate>
         <div class="field"><label for="new-password">New password <small>(at least 8 characters)</small></label><input id="new-password" name="password" type="password" autocomplete="new-password" maxlength="72" data-new required></div>
-        <p class="links tight"><button class="add" type="button" data-peek="new-password">Show password</button></p>
+        <div class="field"><label for="new-confirm">Confirm password</label><input id="new-confirm" name="confirm" type="password" autocomplete="new-password" maxlength="72" data-same="new-password" required></div>
+        <p class="links tight"><button class="add" type="button" data-peek="new-password new-confirm">Show passwords</button></p>
         <p class="status" role="alert"></p>
         <button class="btn" type="submit">Save password</button>
       </form>
@@ -89,11 +98,25 @@ window.Account = (() => {
     if (/^27\d{9}$/.test(n)) return "+" + n;
     return /^\+27\d{9}$/.test(n) || /^\+(?!27)\d{8,15}$/.test(n) ? n : null;
   };
+  // A South African ID number starts with the birth date and ends with a check digit. The database checks this again.
+  const idProblem = v => {
+    const n = v.replace(/\s/g, "");
+    if (!/^\d{13}$/.test(n)) return "Enter all 13 numbers of your ID.";
+    const sum = [...n].reduce((t, c, i) => { const d = c * (i % 2 ? 2 : 1); return t + (d > 9 ? d - 9 : d); }, 0);
+    const [yy, m, d] = [n.slice(0, 2), n.slice(2, 4), n.slice(4, 6)].map(Number), now = new Date();
+    const date = y => { const t = new Date(y, m - 1, d); return t.getMonth() === m - 1 && t.getDate() === d && t <= now ? t : null; };
+    const born = date(2000 + yy) || date(1900 + yy);
+    if (sum % 10 || !born || n[10] > 2) return "Check the ID number. One of the numbers looks wrong.";
+    if (new Date(born.getFullYear() + 18, born.getMonth(), born.getDate()) > now) return "You need to be 18 or older to have an account. Please ask a parent or guardian to sign up.";
+    return "";
+  };
   const problem = f => {
     const v = f.type === "password" || f.dataset.peeking ? f.value : f.value.trim();
     if (!v && !f.validity.badInput) return f.required ? "Please fill this in." : "";
     if (f.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return "Check the email address, e.g. name@example.com.";
     if ("new" in f.dataset && v.length < 8) return "Use at least 8 characters.";
+    if (f.dataset.same && v !== $(f.dataset.same).value) return "The passwords don't match.";
+    if (f.name === "id") return idProblem(v);
     if (f.type === "tel" && !phone(v)) return "Check the number, e.g. 082 123 4567.";
     if (f.id === "phone" && !/^\+27[6-8]/.test(phone(v))) return "SMS codes only work with South African cellphone numbers. You can use an app instead.";
     if (f.type === "number" && !f.validity.valid) return `Enter a whole number from ${f.min} to ${f.max}.`;
@@ -137,7 +160,7 @@ window.Account = (() => {
       const bad = fields.filter(f => !check(f));
       if (bad.length) return bad[0].focus();
       button.disabled = true; button.textContent = busy;
-      try { await send(Object.fromEntries(fields.map(f => [f.name, f.type === "tel" ? phone(f.value) : f.name === "password" ? f.value : f.value.trim()]))); }
+      try { await send(Object.fromEntries(fields.map(f => [f.name, f.type === "tel" ? phone(f.value) : ["password", "confirm"].includes(f.name) ? f.value : f.value.trim()]))); }
       catch (err) { form.querySelector(".status").textContent = why(err); }
       finally { button.disabled = false; button.textContent = label; }
     });
@@ -148,14 +171,15 @@ window.Account = (() => {
   const typed = () => { try { return JSON.parse(sessionStorage.getItem("shuttlr-signup")) || {}; } catch { return {}; } };
 
   let db, enter, leave, other, user = null, email = "", password = "", resetting = false, factor = null;
-  let ticket = null, second = false, typedIn = false; // while the second step is a code by email
+  let joining = null, ticket = null, second = false, typedIn = false; // while the second step is a code by email
 
   const peek = (f, on) => {
     f.type = on ? "text" : "password"; if (on) f.dataset.peeking = 1; else delete f.dataset.peeking;
-    document.querySelector(`[data-peek="${f.id}"]`).textContent = on ? "Hide password" : "Show password";
   };
-  document.querySelectorAll("[data-peek]").forEach(b => b.addEventListener("click", () => { const f = $(b.dataset.peek); peek(f, f.type === "password"); }));
-  const clear = () => { password = ""; document.querySelectorAll("[data-peek]").forEach(b => { const f = $(b.dataset.peek); peek(f, false); f.value = ""; }); };
+  const peeked = b => b.dataset.peek.split(" ").map($);
+  const peekAll = (b, on) => { const f = peeked(b); f.forEach(x => peek(x, on)); b.textContent = `${on ? "Hide" : "Show"} password${f.length > 1 ? "s" : ""}`; };
+  document.querySelectorAll("[data-peek]").forEach(b => b.addEventListener("click", () => peekAll(b, peeked(b)[0].type === "password")));
+  const clear = () => { password = ""; document.querySelectorAll("[data-peek]").forEach(b => { peekAll(b, false); peeked(b).forEach(f => f.value = ""); }); };
   const boxes = ["email", "up-email", "forgot-email"].map($);
   document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => {
     const now = boxes.find(x => x.checkVisibility()); if (now) boxes.forEach(x => x.value = now.value);
@@ -199,6 +223,7 @@ window.Account = (() => {
     $("code").value = ""; show("code-step"); $("code").focus();
   };
   onSend(formIn("in-step"), "Signing in…", async v => {
+    if (v.email.toLowerCase() !== email) joining = null;
     email = v.email.toLowerCase(); password = v.password; resetting = false;
     const { data, error } = await db.auth.signInWithPassword({ email, password });
     if (error && error.code === "email_not_confirmed") { must(await db.auth.resend({ type: "signup", email })); return askCode(); }
@@ -206,6 +231,7 @@ window.Account = (() => {
     await go(data.user);
   });
   onSend(formIn("up-step"), "Creating…", async v => {
+    joining = v.id ? { name: v.name, surname: v.surname, mobile: v.mobile, id: v.id } : null; // saved once their email is confirmed, and only kept in memory until then
     email = v.email.toLowerCase(); password = v.password; resetting = false;
     const { user, session } = must(await db.auth.signUp({ email, password }));
     if (session) return go(user);
@@ -267,7 +293,7 @@ window.Account = (() => {
     await enter(who);
   };
   const out = () => {
-    user = factor = ticket = null; resetting = second = false; clear();
+    user = factor = ticket = joining = null; resetting = second = false; clear();
     $("who").hidden = true;
     document.querySelectorAll("form").forEach(f => f.reset());
     document.querySelectorAll(".sign-in").forEach(a => a.textContent = "Sign in");
@@ -301,5 +327,5 @@ window.Account = (() => {
       show("loading", false); $("loading").replaceChildren(el("p", "We couldn't get your account. Check your connection.", "status"), again);
     }
   };
-  return { $, el, must, show, why, onSend, formIn, phone, typed, start, go, askApp, askEmail, welcome, db: () => db };
+  return { $, el, must, show, why, onSend, formIn, phone, typed, start, go, askApp, askEmail, welcome, idProblem, joined: () => { const j = joining; joining = null; return j; }, db: () => db };
 })();

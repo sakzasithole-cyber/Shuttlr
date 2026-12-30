@@ -8,7 +8,7 @@ const setup = (trip = {}) => {
   const op = name => async x => { if (down.has(name)) throw new Error(name + " is down"); calls.push([name, x.amount]); return { hold: "h" }; };
   const payments = Object.fromEntries(["hold", "capture", "release", "refund", "payout"].map(n => [n, op(n)]));
   const trips = new Map([["t", { seats: 4, price: 25000, departs: 100 * HOUR, ends: 110 * HOUR, operator: "op", ...trip }]]);
-  const b = createBookings({ trips, payments, now: () => time });
+  const b = createBookings({ trips, payments, now: () => time, isVerified: async r => r !== "new" });
   return { b, calls, down, pass: h => { time += h * HOUR; }, ask: (seats = 2) => b.request({ tripId: "t", rider: "r", seats }) };
 };
 const refused = p => assert.rejects(p, BookingError);
@@ -89,7 +89,7 @@ test("a driver or vehicle can only be swapped for an approved one, and riders ar
   const trip = { seats: 10, price: 25000, departs: 100 * HOUR, ends: 110 * HOUR, operator: "op", driver: "d1", vehicle: "v1" };
   const fleet = new Map([["op", { drivers: new Map([["d1", ok], ["d2", ok], ["unchecked", { ...ok, approved: false }], ["lapsing", { ...ok, expires: 105 * HOUR }]]),
     vehicles: new Map([["v1", { ...ok, seats: 10 }], ["v2", { ...ok, seats: 6 }], ["tiny", { ...ok, seats: 3 }]]) }], ["other", { drivers: new Map([["d9", ok]]), vehicles: new Map() }]]);
-  const b = createBookings({ trips: new Map([["t", trip]]), fleet, now: () => time, notify: async x => { if (down) throw new Error("down"); told.push(x); },
+  const b = createBookings({ trips: new Map([["t", trip]]), fleet, now: () => time, isVerified: () => true, notify: async x => { if (down) throw new Error("down"); told.push(x); },
     payments: { hold: pay, capture: pay, release: pay, refund: pay, payout: pay } });
   const ask = rider => b.request({ tripId: "t", rider, seats: 2 }), swap = x => b.swap({ tripId: "t", operator: "op", ...x });
   const thandi = await ask("Thandi"); await ask("Sam"); const gone = await ask("Gone"); await b.confirm(thandi.id); await b.cancel(gone.id);
@@ -101,4 +101,8 @@ test("a driver or vehicle can only be swapped for an approved one, and riders ar
   down = true; await swap({ driver: "d1" }); assert.equal(told.length, 2);
   down = false; await b.tidy(); await b.tidy(); assert.deepEqual(told.slice(2).map(x => x.driver), ["d1", "d1"]);
   time = 100 * HOUR; await refused(swap({ driver: "d2" }));
+});
+test("a rider who isn't verified can't book, and their card isn't touched", async () => {
+  const s = setup(); await refused(s.b.request({ tripId: "t", rider: "new", seats: 1 })); assert.equal(s.calls.length, 0); assert.equal(s.b.seatsLeft("t"), 4);
+  const plain = createBookings({ trips: new Map([["t", { seats: 1, price: 1, departs: 9e15, ends: 9.1e15 }]]), payments: {} }); await refused(plain.request({ tripId: "t", rider: "r", seats: 1 }));
 });

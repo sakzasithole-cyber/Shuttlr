@@ -5,7 +5,7 @@ const { chromium } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path"), assert = require("assert");
 const root = path.join(__dirname, ".."), shots = process.env.SHOTS;
 const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
-const db = { companies: [], vehicles: [], drivers: [], profiles: [], ride_requests: [] }, codes = []; const welcomes = []; let mail = "unsent", emailDone = false, tickets = 0, ticketOk = true, pass = null, confirmed = false, reset = false, others = 0, factors = [], phoneOf = null, sent = null, smsDone = false, smsDown = false, smsCodes = true, down = false, n = 0;
+const db = { companies: [], vehicles: [], drivers: [], profiles: [], ride_requests: [] }, codes = []; const welcomes = [], saves = []; let idTrouble = ""; let mail = "unsent", emailDone = false, tickets = 0, ticketOk = true, pass = null, confirmed = false, reset = false, others = 0, factors = [], phoneOf = null, sent = null, smsDone = false, smsDown = false, smsCodes = true, down = false, n = 0;
 const user = () => ({ id: "11111111-1111-4111-8111-111111111111", aud: "authenticated", email: "thandi@example.com", factors });
 const b64 = o => Buffer.from(JSON.stringify(o)).toString("base64url");
 const session = (aal, how = "otp") => ({ access_token: `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: user().id, aal, amr: [{ method: how, timestamp: 1 }], exp: Math.floor(Date.now() / 1000) + 3600, session_id: "s" })}.c2ln`, token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: "r" + n++, user: user() });
@@ -19,6 +19,12 @@ const api = (req, url, body) => {
   if (p === "/rest/v1/rpc/start_email_step") return [200, how === "password" ? "ticket" + ++tickets : null];
   if (p === "/rest/v1/rpc/finish_email_step") { const ok = ticketOk && how === "otp" && body.ticket === "ticket" + tickets; if (ok) emailDone = true; return [200, ok]; }
   if (p === "/rest/v1/rpc/two_steps_done") return [200, second];
+  if (p === "/rest/v1/rpc/save_details") {
+    saves.push(body); const old = db.profiles[0];
+    if (!body.p_id && !old?.has_id) return [400, { code: "P0001", message: "Please fill in your ID number." }];
+    if (idTrouble) return [400, { code: "P0001", message: idTrouble }];
+    db.profiles[0] = { id: "p", status: "unverified", ...old, name: body.p_name, surname: body.p_surname, mobile: body.p_mobile, has_id: true }; return [200, db.profiles[0]];
+  }
   if (p === "/auth/v1/resend") { codes.push(body.email); return [200, {}]; }
   if (p === "/auth/v1/recover") { codes.push(body.email); reset = true; return [200, {}]; }
   if (p === "/auth/v1/verify") {
@@ -95,7 +101,7 @@ const server = http.createServer((req, res) => {
     await page.goto(base + "/operators/account/"); await see("For shuttle companies");
     assert.equal(await page.inputValue("#up-email"), "thandi@example.com"); await press("Create account"); await see("Please fill this in.");
     await page.fill("#up-password", "short"); await press("Create account"); await see("Use at least 8 characters."); assert.equal(codes.length, 0);
-    pass = "someone-elses-try"; await page.fill("#up-password", "minibus taxi 9"); await press("Show password"); assert.equal(await page.getAttribute("#up-password", "type"), "text"); await press("Hide password"); await shot("1-create");
+    pass = "someone-elses-try"; await page.fill("#up-password", "minibus taxi 9"); await press("Create account"); await see("Please fill this in."); await page.fill("#up-confirm", "minibus taxi 8"); await press("Create account"); await see("The passwords don't match."); assert.equal(codes.length, 0); assert(!(await page.locator("#up-id").count())); await page.fill("#up-confirm", "minibus taxi 9"); await press("Show passwords"); assert.equal(await page.getAttribute("#up-confirm", "type"), "text"); await press("Hide passwords"); await shot("1-create");
     await page.locator("#up-step").getByRole("button", { name: "Create account" }).click(); await see("Check your email"); assert.deepEqual(codes, ["thandi@example.com"]); await shot("2-code");
     await page.fill("#code", "999999"); await press("Continue"); await see("wrong or has run out");
     await page.fill("#code", "123 456"); await press("Continue"); await see("Next you'll add your vehicles"); assert.equal(pass, "minibus taxi 9", "the password is this person's"); assert.equal(codes.length, 1, "no second email straight after joining");
@@ -137,7 +143,7 @@ const server = http.createServer((req, res) => {
     // Forgot password. A shuttle needs its app before it can set a new one.
     await press("Sign out"); await press("Forgot password?"); await page.fill("#forgot-email", "thandi@example.com"); await shot("8-forgot"); await press("Email me a code"); await see("If there's an account for");
     await page.fill("#code", "123456"); await press("Continue"); await see("One more code"); assert(!(await page.isVisible("#second-step [data-other]")), "a new password needs the app"); await page.fill("#second-code", "654321"); await press("Continue"); await see("Choose a new password"); await shot("8-new");
-    await page.fill("#new-password", "minibus taxi 9"); await press("Save password"); await see("your old password"); await page.fill("#new-password", "new wheels 2027"); await press("Save password"); await see("Your company is approved.");
+    await page.fill("#new-password", "minibus taxi 9"); await page.fill("#new-confirm", "minibus taxi 9"); await press("Save password"); await see("your old password"); await page.fill("#new-password", "new wheels 2027"); await page.fill("#new-confirm", "new wheels 2027"); await press("Save password"); await see("Your company is approved.");
     assert.equal(pass, "new wheels 2027"); assert.equal(others, 1);
     down = true; await page.reload(); await see("We couldn't get your account"); down = false; await press("Try again"); await see("Your company is approved.");
 
@@ -151,22 +157,38 @@ const server = http.createServer((req, res) => {
     // With SMS switched off, it isn't offered
     smsCodes = false; await page.reload(); await see("No vehicles yet."); await press("Sign out"); await signIn(); await see("How do you want your code?"); assert(!(await page.isVisible("#by-sms"))); await shot("3d-choose-now");
     // Forgot password without an app: the email code is enough, and they go straight in
-    await press("Sign out"); await press("Forgot password?"); await page.fill("#forgot-email", "thandi@example.com"); await press("Email me a code"); await page.fill("#code", "123456"); await press("Continue"); await see("Choose a new password"); await page.fill("#new-password", "third time 2027"); await press("Save password"); await see("No vehicles yet.");
+    await press("Sign out"); await press("Forgot password?"); await page.fill("#forgot-email", "thandi@example.com"); await press("Email me a code"); await page.fill("#code", "123456"); await press("Continue"); await see("Choose a new password"); await page.fill("#new-password", "third time 2027"); await page.fill("#new-confirm", "third time 2027"); await press("Save password"); await see("No vehicles yet.");
 
     // Passengers: a ride asked for on this phone moves to the new account, and shows in the app
     await press("Sign out"); await see("New to Shuttlr?"); factors = []; pass = null; confirmed = false; codes.length = 0; await page.getByRole("link", { name: "I need a ride" }).click(); await page.waitForURL("**/account/");
     await page.evaluate(() => { localStorage.setItem("shuttlr-rides", JSON.stringify([{ event: "Soweto Derby", from: "Soweto", people: "3" }, { event: "Older one", from: "Soweto", people: "1" }])); });
-    await press("Create an account"); await page.fill("#up-email", "thandi@example.com"); await page.fill("#up-password", "derby day 1970"); await page.locator("#up-step [type=submit]").click(); await see("Check your email");
-    await page.reload(); await signIn(); await see("Check your email"); assert.equal(codes.length, 2, "an unconfirmed email gets a new code"); // left before typing it in
-    await page.fill("#code", "123456"); await press("Continue"); await see("So your shuttle knows"); await shot("9-details");
-    await page.fill("#name", "Thandi M"); await page.fill("#mobile", "12"); await press("Save"); await see("Check the number"); await page.fill("#mobile", "082 123 4567"); await press("Save"); await see("Hi, Thandi"); await see("3 people from Soweto"); await shot("9-rides");
+    await press("Create an account"); await page.fill("#up-name", "Thandi"); await page.fill("#up-surname", "Mokoena"); await page.fill("#up-mobile", "082 123 4567"); await page.fill("#up-email", "thandi@example.com"); await page.fill("#up-password", "derby day 1970"); await page.fill("#up-confirm", "derby day 1970");
+    const make = page.locator("#up-step [type=submit]"), idOf = born => { for (let c = 0; c < 10; c++) { const n = born + "500008" + c, t = [...n].reduce((a, x, i) => { const d = x * (i % 2 ? 2 : 1); return a + (d > 9 ? d - 9 : d); }, 0); if (t % 10 === 0) return n; } };
+    await page.fill("#up-id", "90010150"); await make.click(); await see("Enter all 13 numbers"); await page.fill("#up-id", idOf("900101").slice(0, 12) + (+idOf("900101")[12] + 1) % 10); await make.click(); await see("One of the numbers looks wrong");
+    await page.fill("#up-id", idOf("901301")); await make.click(); await see("One of the numbers looks wrong"); await page.fill("#up-id", idOf("150101")); await make.click(); await see("18 or older"); assert.equal(codes.length, 0);
+    const good = idOf("900101"); await page.fill("#up-id", good.slice(0, 6) + " " + good.slice(6)); await shot("9-join"); await make.click(); await see("Check your email");
+    assert(!(await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))).includes(good.slice(6)), "the ID number isn't left on the phone");
+    // Everything from the form is saved once the email is confirmed. If the database refuses, they get to fix it.
+    idTrouble = "Check the ID number."; await page.fill("#code", "123456"); await press("Continue"); await see("Check the ID number."); assert.equal(await page.inputValue("#surname"), "Mokoena"); idTrouble = ""; await press("Save"); await see("Hi, Thandi"); await see("3 people from Soweto");
+    assert.deepEqual(saves.at(-1), { p_name: "Thandi", p_surname: "Mokoena", p_mobile: "+27821234567", p_id: good.slice(0, 6) + " " + good.slice(6) }); await see("You're not verified yet"); await shot("9-rides");
+    // Get verified: from the account, and from the app
+    await press("Get verified"); await see("Selfie checks aren't open yet"); assert(!(await page.isVisible("#selfie"))); await shot("9-verify"); await press("Back to my account"); await see("Hi, Thandi");
+    await page.goto(base + "/app/#rides"); await see("Get verified"); if (shots) await page.screenshot({ path: `${shots}/9-app.png` }); await page.click("#verify"); await see("Take a selfie"); await page.goto(base + "/account/"); await see("Hi, Thandi");
+    // Straight through, the way most people go. Then someone who left before typing in the code.
+    await press("Sign out"); db.profiles = []; confirmed = false; pass = null; codes.length = 0; await press("Create an account");
+    for (const [k, v] of Object.entries({ name: "Thandi", surname: "Mokoena", mobile: "0821234567", email: "thandi@example.com", id: good, password: "derby day 1970", confirm: "derby day 1970" })) await page.fill("#up-" + k, v);
+    await make.click(); await see("Check your email"); await page.reload(); await signIn(); await see("Check your email"); assert.equal(codes.length, 2, "an unconfirmed email gets a new code");
+    await page.fill("#code", "123456"); await press("Continue"); await see("So your shuttle knows"); await press("Save"); await see("Please fill this in."); await shot("9-details");
+    await page.fill("#name", "Thandi"); await page.fill("#surname", "Mokoena"); await page.fill("#mobile", "082 123 4567"); await page.fill("#id", good); await press("Save"); await see("Hi, Thandi");
     assert.deepEqual(db.ride_requests.map(r => r.event), ["Older one", "Soweto Derby"]); assert.equal(await page.evaluate(() => localStorage.getItem("shuttlr-rides")), "[]");
     await page.reload(); await see("Hi, Thandi"); assert.equal(db.ride_requests.length, 2, "moved once");
-    await press("Change my details"); await page.fill("#mobile", ""); await press("Save"); await see("Not added"); await see("Not verified yet"); db.profiles[0].status = "duplicate"; await page.reload(); await see("already has a Shuttlr account"); db.profiles[0].status = "live"; await page.reload(); await see("Verified"); assert.equal(db.profiles[0].mobile, null);
-    await page.goto(base + "/app/#rides"); await see("1 person from Soweto"); assert.equal(await page.textContent(".sign-in"), "Account"); assert(!(await page.isVisible("[data-new-account]")));
-    await page.goto(base + "/app/?z#ride/Ultra"); await page.waitForFunction(() => document.getElementById("email").value === "thandi@example.com" && document.getElementById("name").value === "Thandi M");
+    await press("Change my details"); assert.equal(await page.inputValue("#id"), ""); await page.fill("#surname", "Dube"); await press("Save"); await see("Thandi Dube"); assert.equal(saves.at(-1).p_id, null);
+    db.profiles[0].status = "duplicate"; await page.reload(); await see("already has a Shuttlr account"); assert(!(await page.isVisible("#get-verified"))); await shot("9-duplicate");
+    db.profiles[0].status = "live"; await page.reload(); await see("You're verified"); await press("Change my details"); assert(!(await page.isVisible("#id"))); await press("Cancel");
+    await page.goto(base + "/app/#rides"); await see("1 person from Soweto"); assert.equal(await page.textContent(".sign-in"), "Account"); assert(!(await page.isVisible("[data-new-account]"))); assert(!(await page.isVisible("#verify")), "already verified");
+    await page.goto(base + "/app/?z#ride/Ultra"); await page.waitForFunction(() => document.getElementById("email").value === "thandi@example.com" && document.getElementById("name").value === "Thandi Dube");
     await page.goto(base + "/account/"); await see("Hi, Thandi"); await press("Sign out"); await see("New to Shuttlr?"); assert(!(await page.content()).includes("Soweto Derby"));
-    await press("Forgot password?"); await page.fill("#forgot-email", "thandi@example.com"); await press("Email me a code"); await page.fill("#code", "123456"); await press("Continue"); await see("Choose a new password"); await page.fill("#new-password", "derby day 2027"); await press("Save password"); await see("Hi, Thandi");
+    await press("Forgot password?"); await page.fill("#forgot-email", "thandi@example.com"); await press("Email me a code"); await page.fill("#code", "123456"); await press("Continue"); await see("Choose a new password"); await page.fill("#new-password", "derby day 2027"); await page.fill("#new-confirm", "derby day 2027"); await press("Save password"); await see("Hi, Thandi");
     await page.goto(base + "/"); assert.equal(await page.textContent(".sign-in"), "Account"); assert(!(await page.isVisible("[data-new-account]")));
     assert.equal(welcomes.filter(k => k === "rider").length, 1, "one passenger welcome");
     assert.deepEqual(errors, []);

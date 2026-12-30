@@ -10,6 +10,9 @@ begin
 end $$;
 create function pg_temp.is(got anyelement, want anyelement, what text) returns void language plpgsql as $$ begin if got is distinct from want then raise exception '%: got %, wanted %', what, got, want; end if; end $$;
 
+-- A made-up ID number for a birth date, with the right check digit
+create function pg_temp.id(born text, n int) returns text language sql security definer as $$ select b || c from (select born || lpad(n::text, 4, '0') || '08' as b) x, generate_series(0, 9) c where private.id_birth_date(b || c) is not null limit 1 $$;
+
 -- The SMS step. Sign-in 1 of each person does it, and sign-in 2 doesn't.
 create function pg_temp.start(who text, sign_in int, phone text, code text) returns text language sql as $$ select state from private.start_phone_code(('00000000-0000-4000-8000-00000000000' || who)::uuid, ('00000000-0000-4000-8000-0000000000' || sign_in || who)::uuid, phone, code) $$;
 create function pg_temp.try(who text, sign_in int, code text) returns boolean language sql as $$ select private.check_phone_code(('00000000-0000-4000-8000-00000000000' || who)::uuid, ('00000000-0000-4000-8000-0000000000' || sign_in || who)::uuid, code) $$;
@@ -42,7 +45,8 @@ insert into public.companies (name, contact_name, mobile, area) values ('A Shutt
 insert into public.vehicles (company_id, plate, make, seats) select id, 'ab 12-cd gp', 'Toyota Quantum', 14 from public.companies;
 insert into public.drivers (company_id, name) select id, 'Sam' from public.companies;
 insert into public.ride_requests (event, leaving_from, people) values ('Soweto Derby', 'Soweto', 3);
-insert into public.profiles (name) values ('Ann');
+select public.save_details('Ann', 'Adams', '+27820000000', pg_temp.id('900101', 1));
+select pg_temp.refused($$insert into public.profiles (name) values ('Ann')$$); select pg_temp.refused($$update public.profiles set has_id = true$$); select pg_temp.refused($$update public.profiles set name = 'x'$$);
 select pg_temp.is((select plate from public.vehicles), 'AB12CDGP', 'plate is tidied');
 select pg_temp.refused($$insert into public.companies (name, contact_name, mobile, area) values ('Second', 'Ann', '0820000000', 'X')$$);
 select pg_temp.refused($$insert into public.vehicles (company_id, plate, make, seats) select id, 'AB12 CD GP', 'Same one', 14 from public.companies$$);
@@ -102,13 +106,19 @@ select pg_temp.is((select state from private.start_welcome('00000000-0000-4000-8
 select pg_temp.be('a'); set local role authenticated; select pg_temp.refused('select * from private.welcomes'); select pg_temp.refused($$select private.start_welcome('00000000-0000-4000-8000-00000000000a', 'rider')$$);
 
 -- A passenger's account goes live after the ID check, and one ID gets one account
-reset role; insert into public.profiles (id, name) values ('00000000-0000-4000-8000-00000000000b', 'Bo');
-select pg_temp.be('b'); set local role authenticated; select pg_temp.is((select status from public.profiles), 'unverified', 'starts unverified');
-select pg_temp.refused($$update public.profiles set status = 'live'$$); select pg_temp.refused($$insert into public.profiles (name, status) values ('x', 'live')$$); select pg_temp.refused('select * from private.identities'); select pg_temp.refused($$select private.identity_passed('00000000-0000-4000-8000-00000000000b', sha256('1'))$$);
-reset role; select pg_temp.is(private.identity_passed('00000000-0000-4000-8000-00000000000a', sha256('1')), 'live', 'first account'); select pg_temp.is(private.identity_passed('00000000-0000-4000-8000-00000000000b', sha256('1')), 'duplicate', 'same ID, other email');
-select pg_temp.is(private.identity_passed('00000000-0000-4000-8000-00000000000a', sha256('1')), 'live', 'checked again'); select pg_temp.is(private.identity_passed('00000000-0000-4000-8000-00000000000b', sha256('2')), 'live', 'their own ID');
-select pg_temp.is(private.identity_passed('00000000-0000-4000-8000-00000000000a', sha256('3')), 'live', 'a second ID does not replace the first'); select pg_temp.is((select count(*) from private.identities), 2::bigint, 'one each');
-update public.profiles set status = 'paused' where id = '00000000-0000-4000-8000-00000000000a'; select pg_temp.is(private.identity_passed('00000000-0000-4000-8000-00000000000a', sha256('1')), 'paused', 'a check does not undo a pause');
+reset role; select pg_temp.is(private.id_birth_date(pg_temp.id('900101', 1)), '1990-01-01'::date, 'birth date'); select pg_temp.is(private.id_birth_date('9001010001081'), null::date, 'wrong check digit') where pg_temp.id('900101', 1) <> '9001010001081'; select pg_temp.is(private.id_birth_date(x), null::date, x) from unnest(array['9013010001080', '123', 'abcdefghijklm', '9002300001080']) x;
+select pg_temp.be('b'); set local role authenticated;
+select pg_temp.refused($$select public.save_details('Bo', 'Botha', '+27830000000')$$); select pg_temp.refused($$select public.save_details('Bo', 'Botha', '+27830000000', '9001010001')$$); select pg_temp.refused($$select public.save_details('Kid', 'Botha', '+27830000000', pg_temp.id('150101', 1))$$);
+select pg_temp.is((select count(*) from public.profiles), 0::bigint, 'nothing half saved');
+select pg_temp.is((public.save_details('Bo', 'Botha', '+27830000000', pg_temp.id('900101', 1))).status, 'unverified', 'same ID, nobody checked yet');
+select pg_temp.refused($$update public.profiles set status = 'live'$$); select pg_temp.refused('select * from private.identities'); select pg_temp.refused('select * from private.id_numbers'); select pg_temp.refused('select * from vault.decrypted_secrets'); select pg_temp.refused($$select private.identity_passed('00000000-0000-4000-8000-00000000000b')$$);
+reset role; select pg_temp.is((select count(*) from private.id_numbers where locked is not null and position('900101' in encode(locked, 'escape')) = 0), 2::bigint, 'ID numbers are locked');
+select pg_temp.is(private.identity_passed('00000000-0000-4000-8000-00000000000a'), 'live', 'first to pass'); select pg_temp.is((select status from public.profiles where id = '00000000-0000-4000-8000-00000000000b'), 'duplicate', 'the other account');
+select pg_temp.is((select locked from private.id_numbers where user_id = '00000000-0000-4000-8000-00000000000a'), null::bytea, 'wiped once verified'); select pg_temp.is(private.identity_passed('00000000-0000-4000-8000-00000000000b'), 'duplicate', 'cannot pass with a used ID');
+select pg_temp.be('a'); set local role authenticated; select pg_temp.refused($$select public.save_details('Ann', 'Adams', '+27820000000', pg_temp.id('910101', 1))$$); select pg_temp.is((public.save_details('Ann', 'New', '+27820000001')).status, 'live', 'other details can change');
+reset role; select pg_temp.be('b'); set local role authenticated; select pg_temp.is((public.save_details('Bo', 'Botha', '+27830000000', pg_temp.id('920202', 2))).status, 'unverified', 'fixed a typo'); select pg_temp.is((public.save_details('Bo', 'Botha', '+27830000000', pg_temp.id('900101', 1))).status, 'duplicate', 'used by a verified account');
+select public.save_details('Bo', 'Botha', '+27830000000', pg_temp.id('920202', n)) from generate_series(3, 4) n; select pg_temp.refused($$select public.save_details('Bo', 'Botha', '+27830000000', pg_temp.id('920202', 9))$$);
+reset role; select pg_temp.is(private.identity_passed('00000000-0000-4000-8000-00000000000b'), 'live', 'their own ID'); update public.profiles set status = 'paused' where id = '00000000-0000-4000-8000-00000000000a'; select pg_temp.is(private.identity_passed('00000000-0000-4000-8000-00000000000a'), 'paused', 'a check does not undo a pause');
 
 -- Shuttlr approves. A change by the owner needs a new check, but a new phone number doesn't.
 reset role;

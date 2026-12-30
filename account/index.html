@@ -56,15 +56,39 @@
       <h2>Your details</h2>
       <p class="note">So your shuttle knows who to look out for.</p>
       <form novalidate>
-        <div class="field"><label for="name">Name</label><input id="name" name="name" autocomplete="name" maxlength="100" required></div>
-        <div class="field"><label for="mobile">WhatsApp number <small>(optional)</small></label><input id="mobile" name="mobile" type="tel" autocomplete="tel" maxlength="25"></div>
+        <div class="pair">
+          <div class="field"><label for="name">Name</label><input id="name" name="name" autocomplete="given-name" maxlength="100" required></div>
+          <div class="field"><label for="surname">Surname</label><input id="surname" name="surname" autocomplete="family-name" maxlength="100" required></div>
+        </div>
+        <div class="field"><label for="mobile">Phone number</label><input id="mobile" name="mobile" type="tel" autocomplete="tel" maxlength="25" placeholder="082 123 4567" required></div>
+        <div id="id-box"><div class="field"><label for="id">South African ID number</label><input id="id" name="id" inputmode="numeric" autocomplete="off" maxlength="16" required></div>
+        <p class="small under">We use it to check that it's you, and that each person has one account. We keep it locked away.</p>
+        </div>
         <p class="status" role="alert"></p>
         <button class="btn" type="submit">Save</button>
       </form>
       <p class="links"><button class="add" type="button" id="cancel" hidden>Cancel</button></p>
     </div>
 
+    <div class="panel" id="verify-step" data-step tabindex="-1" hidden>
+      <h2>Get verified</h2>
+      <p class="note">It takes about a minute, and you do it once.</p>
+      <ol class="how">
+        <li><b>1</b><div><h3>Take a selfie</h3><p>You take it here with your camera. You can't upload a photo.</p></div></li>
+        <li><b>2</b><div><h3>We check it against your ID</h3><p>It's compared with the photo Home Affairs has for your ID number.</p></div></li>
+        <li><b>3</b><div><h3>You're ready to book</h3><p>That's it. You won't have to do it again.</p></div></li>
+      </ol>
+      <p class="soon" id="soon" hidden>Selfie checks aren't open yet. We'll email you when they are. You can still look for events and ask for rides.</p>
+      <button class="btn" type="button" id="selfie">Take my selfie</button>
+      <p class="links"><button class="add" type="button" id="verify-back">Back to my account</button></p>
+    </div>
+
     <div id="home" data-step tabindex="-1" hidden>
+      <div class="panel verify" id="verify">
+        <h2 id="verify-title"></h2>
+        <p id="verify-text"></p>
+        <button class="btn" type="button" id="get-verified">Get verified</button>
+      </div>
       <div class="panel">
         <h2>Your rides</h2>
         <ul class="fleet" id="rides"></ul>

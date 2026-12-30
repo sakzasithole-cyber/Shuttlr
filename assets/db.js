@@ -31,7 +31,9 @@
     addRide: r => { write(RIDES, [r, ...here()].slice(0, 20)); if (read(KEY)) ShuttlrDb.rides().catch(console.error); },
     me: async () => {
       const db = await open(), { session } = must(await db.auth.getSession());
-      return session && { email: session.user.email, ...must(await db.from("profiles").select("name, mobile").maybeSingle()) };
+      if (!session) return null;
+      const me = { email: session.user.email, ...must(await db.from("profiles").select("name, surname, mobile, status").maybeSingle()) };
+      return { ...me, name: [me.name, me.surname].filter(Boolean).join(" ") };
     },
     // One at a time, so the same ride isn't moved twice
     rides: () => window.ShuttlrDb.signedIn() ? busy = busy.catch(() => {}).then(move).then(r => r || here()) : Promise.resolve(here())

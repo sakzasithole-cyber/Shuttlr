@@ -1,6 +1,8 @@
 // The booking and payment rules. No payment company is connected yet: whichever one is
 // chosen gets plugged in as `payments`. All amounts are in cents.
 //
+//   Only riders whose ID and selfie have been checked can book.
+//
 //   request   the rider's card is charged as a pending hold, seats are set aside
 //   confirm   within 12 hours: the money moves into escrow
 //   decline, or 12 hours with no answer: the pending charge is released
@@ -23,7 +25,7 @@ const HOLDS_SEATS = ["requested", "confirmed", "disputed", "fulfilled"];
 export class BookingError extends Error {}
 const refuse = msg => { throw new BookingError(msg); };
 
-export function createBookings({ trips, payments, now = Date.now, bookings = new Map(), fleet = new Map(), notify }) {
+export function createBookings({ trips, payments, now = Date.now, bookings = new Map(), fleet = new Map(), notify, isVerified = () => false }) {
   // One change at a time, so two people can't get the last seat and an answer can't
   // cross with the 12-hour limit. A database needs to give the same guarantee.
   let queue = Promise.resolve();
@@ -56,6 +58,7 @@ export function createBookings({ trips, payments, now = Date.now, bookings = new
 
   const request = ({ tripId, rider, seats }) => oneAtATime(async () => {
     const trip = trips.get(tripId) || refuse("We can't find that shuttle.");
+    if (!await isVerified(rider)) refuse("Get verified before you book. It takes about a minute.");
     if (!Number.isInteger(seats) || seats < 1) refuse("Choose at least one seat.");
     if (!(trip.ends > trip.departs)) refuse("That shuttle needs a finish time first.");
     if (now() >= trip.departs) refuse("That shuttle has already left.");
