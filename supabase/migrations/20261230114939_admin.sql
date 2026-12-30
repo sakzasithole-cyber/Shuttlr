@@ -65,7 +65,7 @@ begin
       (select count(*) from public.ride_requests r where r.user_id = u.id) rides,
       (select jsonb_agg(jsonb_build_object('email', u2.email, 'status', p2.status)) from private.id_numbers i join private.id_numbers i2 on i2.id_hash = i.id_hash and i2.user_id <> i.user_id join auth.users u2 on u2.id = i2.user_id join public.profiles p2 on p2.id = i2.user_id where i.user_id = u.id) same_id
     from auth.users u left join public.profiles p on p.id = u.id
-    where (p.id is not null or not exists (select 1 from public.companies c where c.owner_id = u.id))
+    where (p.id is not null or (not exists (select 1 from public.companies c where c.owner_id = u.id) and not exists (select 1 from private.admins a where a.user_id = u.id)))
       and (coalesce(p_find, '') = '' or strpos(lower(concat_ws(' ', p.name, p.surname, u.email, p.mobile)), lower(btrim(p_find))) > 0)
       and case coalesce(p_only, '') when '' then true when 'help' then p.status = 'in_use' and p.help_asked_at is not null
         when 'review' then p.status = 'blocked' and p.review_asked_at is not null and p.review_refused_at is null else coalesce(p.status, 'unfinished') = p_only end
@@ -114,7 +114,7 @@ begin
       left join (select (created_at at time zone 'Africa/Johannesburg')::date d, count(*) n from public.companies group by 1) c on c.d = g.d::date
       left join (select (created_at at time zone 'Africa/Johannesburg')::date d, sum(people) n from public.ride_requests group by 1) r on r.d = g.d::date),
     'steps', jsonb_build_array(
-      jsonb_build_object('step', 'Confirmed their email', 'n', (select count(*) from auth.users u where u.email_confirmed_at is not null and (exists (select 1 from public.profiles p where p.id = u.id) or not exists (select 1 from public.companies c where c.owner_id = u.id)))),
+      jsonb_build_object('step', 'Confirmed their email', 'n', (select count(*) from auth.users u where u.email_confirmed_at is not null and (exists (select 1 from public.profiles p where p.id = u.id) or (not exists (select 1 from public.companies c where c.owner_id = u.id) and not exists (select 1 from private.admins a where a.user_id = u.id))))),
       jsonb_build_object('step', 'Gave their ID number', 'n', (select count(*) from public.profiles where has_id)),
       jsonb_build_object('step', 'Asked for a ride', 'n', (select count(distinct r.user_id) from public.ride_requests r join public.profiles p on p.id = r.user_id where p.has_id)),
       jsonb_build_object('step', 'Asked and verified', 'n', (select count(*) from public.profiles p where p.status = 'live' and exists (select 1 from public.ride_requests r where r.user_id = p.id)))));

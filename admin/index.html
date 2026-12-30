@@ -3,10 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Admin: Shuttlr</title>
+<title>Shuttlr Admin</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#17191c">
-<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/admin/manifest.webmanifest">
+<link rel="icon" href="/admin/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/admin/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Shuttlr Admin">
 <link rel="stylesheet" href="/assets/site.css">
 <link rel="stylesheet" href="/admin/admin.css">
 <script src="/assets/config.js" defer></script>
@@ -15,7 +18,7 @@
 <script src="/admin/admin.js" defer></script>
 </head>
 <body class="admin">
-<header class="admin-top"><a class="brand" href="/">Shuttlr</a><span>Admin</span><button class="add" type="button" id="out" hidden>Sign out</button></header>
+<header class="admin-top"><a class="brand" href="/admin/">Shuttlr</a><span>Admin</span><span class="grow"></span><button class="add" type="button" id="install" hidden>Install</button><button class="add" type="button" id="out" hidden>Sign out</button></header>
 <nav id="tabs" aria-label="Admin" hidden>
   <a href="#home">To do</a><a href="#people">Passengers</a><a href="#shuttles">Shuttles</a><a href="#analytics">Analytics</a><a href="#rides">Rides</a><a href="#history">History</a>
 </nav>
@@ -30,6 +33,7 @@
       <p class="status" role="alert"></p>
       <button class="btn" type="submit">Sign in</button>
     </form>
+    <p class="small" id="ios" hidden>To keep this on your phone, tap Share, then "Add to Home Screen".</p>
   </section>
 
   <section class="panel narrow" id="code" hidden>

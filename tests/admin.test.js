@@ -2,7 +2,7 @@
 // Run: node tests/admin.test.js   (needs Playwright with Chromium; SHOTS=folder saves pictures)
 const { chromium } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path"), assert = require("assert");
-const root = path.join(__dirname, ".."), shots = process.env.SHOTS, types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".woff2": "font/woff2", ".svg": "image/svg+xml" };
+const root = path.join(__dirname, ".."), shots = process.env.SHOTS, types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json" };
 let few = false, state = "no", factors = [], refuse = "", n = 0, session = 1; const did = [], calls = [];
 const ago = d => new Date(Date.now() - d * 864e5).toISOString();
 const base = { surname: "Mokoena", mobile: "+27821234567", has_id: true, rides: 1, joined: "2026-12-29T09:00:00Z", help_asked_at: null, blocked_at: null, review_asked_at: null, review_refused_at: null, same_id: null };
@@ -52,6 +52,9 @@ const server = http.createServer((req, res) => {
     const shot = async (name, full = true) => { assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + " is too wide"); if (shots) await page.screenshot({ path: `${shots}/a-${name}.png`, fullPage: full }); };
     const signIn = async pass => { await page.fill("#email", "boss@example.com"); await page.fill("#password", pass); await press("Sign in"); };
     await page.goto(site); await see("Password"); assert(!(await page.isVisible("#tabs"))); await signIn("wrong one"); await see("That email or password is wrong."); await signIn("right one"); await see("can't open the admin page"); assert.equal(calls.length, 0);
+    // It installs as its own app, called Shuttlr Admin
+    { const cdp = await page.context().newCDPSession(page), m = await cdp.send("Page.getAppManifest"), a = JSON.parse(m.data); assert.deepEqual(m.errors, []); assert.equal(a.name, "Shuttlr Admin"); assert.notEqual(a.id, JSON.parse(fs.readFileSync(path.join(root, "app/manifest.webmanifest"))).id); assert.deepEqual((await cdp.send("Page.getInstallabilityErrors")).installabilityErrors.filter(e => e.errorId !== "in-incognito"), []); assert(!(await page.isVisible("#install")) && !(await page.isVisible("#ios"))); }
+    await page.evaluate(() => { const e = new Event("beforeinstallprompt", { cancelable: true }); e.prompt = () => { window.asked = true; }; e.userChoice = Promise.resolve(); dispatchEvent(e); }); await press("Install"); await page.waitForFunction(() => window.asked && document.getElementById("install").hidden);
     // First time: set up the app. After that, only its code.
     state = "setup"; await page.reload(); await see("Set up your authenticator app"); await page.reload(); await see("Set up your authenticator app"); assert.equal(factors.length, 1); assert.match(await page.getAttribute("#link", "href"), /^otpauth:/); await shot("setup");
     await page.fill("#digits", "111111"); await press("Continue"); await see("didn't match"); await page.fill("#digits", "654 321"); await press("Continue"); await see("Passengers waiting for a verification check"); await see("391 seats"); await shot("home");

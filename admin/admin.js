@@ -168,6 +168,13 @@
   };
   addEventListener("hashchange", () => { if (!$("view").hidden) open(); });
 
+  /* Keeping it on the phone or computer */
+  let prompt;
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); prompt = e; $("install").hidden = false; });
+  $("install").addEventListener("click", async () => { if (!prompt) return; prompt.prompt(); await prompt.userChoice; prompt = null; $("install").hidden = true; });
+  addEventListener("appinstalled", () => { $("install").hidden = true; });
+  if (/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone) $("ios").hidden = false;
+
   const start = async () => {
     try { db = await ShuttlrDb.open(); await enter(); }
     catch (err) { console.error(err); $("busy").replaceChildren("We couldn't connect. ", button("Try again", start)); show("busy"); }
