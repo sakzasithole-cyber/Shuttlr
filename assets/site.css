@@ -26,7 +26,8 @@ a { color: inherit; text-underline-offset: 3px; }
 .top nav { display: flex; gap: 24px; font-weight: 650; }
 .top nav a { text-decoration: none; padding: 8px 0; border-bottom: 3px solid transparent; }
 .top nav a:hover, .top nav a[aria-current] { border-color: var(--ink); }
-.top nav svg { display: none; }
+.top nav svg { display: none; } .top nav { margin-left: auto; }
+.sign-in { font-weight: 700; text-decoration: none; border: 2px solid var(--ink); border-radius: 4px; padding: 8px 16px 6px; } .sign-in:hover { background: #ffd970; }
 
 /* Hero */
 .hero { background: var(--taxi); padding: 36px 0 64px; }
@@ -140,6 +141,9 @@ footer span:empty { display: none; }
 .fleet { list-style: none; padding: 0; margin-bottom: 16px; } .fleet li { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .fleet p { color: var(--soft); line-height: 1.4; } .fleet .ok { color: #176b34; font-weight: 650; } .fleet .bad { color: var(--error); font-weight: 650; } .fleet .none { display: block; color: var(--soft); }
 .plate { display: inline-block; margin-bottom: 6px; background: #fff; border: 2px solid var(--ink); border-radius: 5px; padding: 5px 10px 2px; font-weight: 800; font-size: 1.15rem; letter-spacing: .06em; line-height: 1.3; }
+.who-tabs { display: grid; grid-template-columns: 1fr 1fr; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; margin-bottom: 14px; } .who-tabs a { display: grid; place-items: center; min-height: 46px; font-weight: 700; text-decoration: none; text-align: center; padding: 6px; } .who-tabs [aria-current] { background: var(--ink); color: var(--taxi); }
+#in-step h2 { margin-bottom: 14px; }
+.links.tight { justify-content: space-between; margin: -10px 0 8px; } .account .panel p.or { margin-top: 20px; }
 .or { text-align: center; font-weight: 700; margin: 12px 0; } button.wide { width: 100%; }
 .sure { display: flex; gap: 16px; }
 #home [data-list] { margin: 14px 0 0; }

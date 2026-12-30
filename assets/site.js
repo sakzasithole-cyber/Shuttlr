@@ -143,6 +143,11 @@
     el.addEventListener("input", () => { if (el.hasAttribute("aria-invalid")) check(el); });
   });
 
+  // Someone who's signed in doesn't have to type their details again
+  if (form.dataset.type === "rider" && window.ShuttlrDb?.signedIn()) ShuttlrDb.me().then(me => {
+    for (const k of ["name", "email", "mobile"]) if (me?.[k] && !form.elements[k].value) form.elements[k].value = me[k];
+  }).catch(console.error);
+
   const status = form.querySelector(".status");
   const button = form.querySelector("button[type=submit]");
   const label = button.textContent;
@@ -181,7 +186,8 @@
       const done = document.getElementById("done");
       const thanks = done.querySelector(".own-done");
       if (thanks) thanks.hidden = !isNew;
-      if (data.type === "operator") try { sessionStorage.setItem("shuttlr-company", JSON.stringify(data)); } catch {} // fills in their account form
+      try { sessionStorage.setItem("shuttlr-signup", JSON.stringify(data)); } catch {} // fills in their account form
+      if (data.type === "rider") window.ShuttlrDb?.addRide({ event, from: data.from, people: data.people });
       form.closest("[data-form]").hidden = true;
       done.hidden = false;
       done.focus();

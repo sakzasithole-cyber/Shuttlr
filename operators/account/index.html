@@ -22,10 +22,11 @@
 <link rel="stylesheet" href="/assets/site.css">
 <script src="/assets/config.js" defer></script>
 <script src="/assets/site.js" defer></script>
-<script src="/assets/supabase.js" defer></script>
+<script src="/assets/db.js" defer></script>
+<script src="/assets/signin.js" defer></script>
 <script src="/assets/account.js" defer></script>
 </head>
-<body>
+<body data-account="shuttle">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
@@ -36,6 +37,7 @@
       <a href="/app/#rides"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 20V9q0-3 3-3h11q2 0 3 2l3 5 2 1v6z"/><circle cx="9" cy="20" r="3" class="f"/><circle cx="20" cy="20" r="3" class="f"/></svg>My rides</a>
       <a href="/app/#play"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8 4l15 10L8 24z"/></svg>Play</a>
     </nav>
+    <a class="sign-in" href="/account/">Sign in</a>
   </div>
 </header>
 <main id="main">
@@ -48,36 +50,17 @@
       <p class="who" id="who" hidden><span></span> <button class="add" type="button" id="out">Sign out</button></p>
     </div>
 
-    <div class="panel" id="loading"><p role="status">Getting your account…</p></div>
+    <div class="col">
+    <div class="panel" id="loading" data-step><p role="status">Getting your account…</p></div>
     <noscript><p class="panel">Your account needs JavaScript. Please switch it on to sign in.</p></noscript>
 
-    <div class="panel" id="email-step" tabindex="-1" hidden>
-      <h2>Sign in or sign up</h2>
-      <p class="note">We'll email you a code. There's no password to remember.</p>
-      <form novalidate>
-        <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" maxlength="200" required><p class="err" id="email-err"></p></div>
-        <p class="status" role="alert"></p>
-        <button class="btn" type="submit">Email me a code</button>
-        <p class="small">By signing in, you agree to how we use your details in our <a href="/privacy/">privacy policy</a>.</p>
-      </form>
-    </div>
+    <div id="signin"></div>
 
-    <div class="panel" id="code-step" tabindex="-1" hidden>
-      <h2>Enter your code</h2>
-      <p class="note">We sent it to <b id="sent-to"></b>. If it isn't there in a minute, check your spam folder.</p>
-      <form novalidate>
-        <div class="field"><label for="code">Code</label><input id="code" name="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required><p class="err" id="code-err"></p></div>
-        <p class="status" role="alert"></p>
-        <button class="btn" type="submit">Sign in</button>
-      </form>
-      <p class="links"><button class="add" type="button" id="again">Send a new code</button> <button class="add" type="button" id="other">Use another email</button></p>
-    </div>
-
-    <div class="panel" id="choose-step" tabindex="-1" hidden>
+    <div class="panel" id="choose-step" data-step tabindex="-1" hidden>
       <h2>Lock your account</h2>
       <p class="note">Shuttle accounts need a second code when you sign in, so nobody can get in with your email alone. How would you like to get it?</p>
       <form novalidate>
-        <div class="field"><label for="phone">By SMS to this number</label><input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="25" placeholder="082 123 4567" required><p class="err" id="phone-err"></p></div>
+        <div class="field"><label for="phone">By SMS to this number</label><input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="25" placeholder="082 123 4567" required></div>
         <p class="status" role="alert"></p>
         <button class="btn" type="submit">SMS me a code</button>
       </form>
@@ -86,11 +69,11 @@
       <p class="small">The app is free and works without signal. Google Authenticator and Microsoft Authenticator both work.</p>
     </div>
 
-    <div class="panel" id="sms-step" tabindex="-1" hidden>
+    <div class="panel" id="sms-step" data-step tabindex="-1" hidden>
       <h2>Check your SMSes</h2>
       <p class="note">We've sent a 6-number code to the phone ending in <b id="ends"></b>. It works for 5 minutes.</p>
       <form novalidate>
-        <div class="field"><label for="sms-code">Code from the SMS</label><input id="sms-code" name="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required><p class="err" id="sms-code-err"></p></div>
+        <div class="field"><label for="sms-code">Code from the SMS</label><input id="sms-code" name="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required></div>
         <p class="status" role="alert"></p>
         <button class="btn" type="submit">Continue</button>
       </form>
@@ -98,7 +81,7 @@
       <p class="small" id="sms-lost">New number? Contact us at <span data-contact></span>. We'll check it's really you before we change it.</p>
     </div>
 
-    <div class="panel" id="lock-step" tabindex="-1" hidden>
+    <div class="panel" id="lock-step" data-step tabindex="-1" hidden>
       <h2>Lock your account with an app</h2>
       <p class="note">It gives you a second code when you sign in, so nobody can get in with your email alone. You only set it up once.</p>
       <ol class="how">
@@ -111,40 +94,29 @@
         <li><b>3</b><div><h3>Type in the code it shows</h3><p>It changes every 30 seconds.</p></div></li>
       </ol>
       <form novalidate>
-        <div class="field"><label for="lock-code">Code from the app</label><input id="lock-code" name="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required><p class="err" id="lock-code-err"></p></div>
+        <div class="field"><label for="lock-code">Code from the app</label><input id="lock-code" name="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required></div>
         <p class="status" role="alert"></p>
         <button class="btn" type="submit">Lock my account</button>
       </form>
       <p class="links"><button class="add" type="button" id="use-sms">Get it by SMS instead</button></p>
     </div>
 
-    <div class="panel" id="second-step" tabindex="-1" hidden>
-      <h2>One more code</h2>
-      <p class="note">Open your authenticator app and type in the code for Shuttlr.</p>
-      <form novalidate>
-        <div class="field"><label for="second-code">Code from the app</label><input id="second-code" name="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required><p class="err" id="second-code-err"></p></div>
-        <p class="status" role="alert"></p>
-        <button class="btn" type="submit">Continue</button>
-      </form>
-      <p class="small">Lost your phone? Contact us at <span data-contact></span>. We'll check it's really you before we reset this.</p>
-    </div>
-
-    <div class="panel" id="company-step" tabindex="-1" hidden>
+    <div class="panel" id="company-step" data-step tabindex="-1" hidden>
       <h2>Your company</h2>
       <p class="note" data-new>Next you'll add your vehicles and drivers.</p>
       <p class="note" data-old hidden>If you change the company name, we'll need to check it again.</p>
       <form novalidate>
-        <div class="field"><label for="company">Company name</label><input id="company" name="name" autocomplete="organization" maxlength="120" required><p class="err" id="company-err"></p></div>
-        <div class="field"><label for="contact">Your name</label><input id="contact" name="contact_name" autocomplete="name" maxlength="100" required><p class="err" id="contact-err"></p></div>
-        <div class="field"><label for="mobile">WhatsApp number</label><input id="mobile" name="mobile" type="tel" autocomplete="tel" maxlength="25" required><p class="err" id="mobile-err"></p></div>
-        <div class="field"><label for="area">Where are you based?</label><input id="area" name="area" placeholder="Suburb or town" autocomplete="address-level2" maxlength="100" required><p class="err" id="area-err"></p></div>
+        <div class="field"><label for="company">Company name</label><input id="company" name="name" autocomplete="organization" maxlength="120" required></div>
+        <div class="field"><label for="contact">Your name</label><input id="contact" name="contact_name" autocomplete="name" maxlength="100" required></div>
+        <div class="field"><label for="mobile">WhatsApp number</label><input id="mobile" name="mobile" type="tel" autocomplete="tel" maxlength="25" required></div>
+        <div class="field"><label for="area">Where are you based?</label><input id="area" name="area" placeholder="Suburb or town" autocomplete="address-level2" maxlength="100" required></div>
         <p class="status" role="alert"></p>
         <button class="btn" type="submit">Save</button>
       </form>
       <p class="links"><button class="add" type="button" id="cancel" hidden>Cancel</button></p>
     </div>
 
-    <div id="home" tabindex="-1" hidden>
+    <div id="home" data-step tabindex="-1" hidden>
       <div class="panel">
         <p class="stand" id="standing"></p>
         <dl id="details"></dl>
@@ -156,9 +128,9 @@
         <ul class="fleet"></ul>
         <button class="btn light" type="button" data-open>Add a vehicle</button>
         <form novalidate hidden>
-          <div class="field"><label for="plate">Number plate</label><input id="plate" name="plate" class="plate-in" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="15" placeholder="AB 12 CD GP" required><p class="err" id="plate-err"></p></div>
-          <div class="field"><label for="make">Make and model</label><input id="make" name="make" autocomplete="off" maxlength="80" placeholder="Toyota Quantum" required><p class="err" id="make-err"></p></div>
-          <div class="field"><label for="seats">Passenger seats, not counting the driver</label><input id="seats" name="seats" type="number" inputmode="numeric" min="1" max="80" required><p class="err" id="seats-err"></p></div>
+          <div class="field"><label for="plate">Number plate</label><input id="plate" name="plate" class="plate-in" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="15" placeholder="AB 12 CD GP" required></div>
+          <div class="field"><label for="make">Make and model</label><input id="make" name="make" autocomplete="off" maxlength="80" placeholder="Toyota Quantum" required></div>
+          <div class="field"><label for="seats">Passenger seats, not counting the driver</label><input id="seats" name="seats" type="number" inputmode="numeric" min="1" max="80" required></div>
           <p class="status" role="alert"></p>
           <button class="btn" type="submit">Add vehicle</button>
           <button class="add" type="button" data-close>Cancel</button>
@@ -171,7 +143,7 @@
         <ul class="fleet"></ul>
         <button class="btn light" type="button" data-open>Add a driver</button>
         <form novalidate hidden>
-          <div class="field"><label for="driver">Name, as on their driver's licence</label><input id="driver" name="name" autocomplete="off" maxlength="100" required><p class="err" id="driver-err"></p></div>
+          <div class="field"><label for="driver">Name, as on their driver's licence</label><input id="driver" name="name" autocomplete="off" maxlength="100" required></div>
           <p class="note">Only add drivers who know you're sharing their name with us.</p>
           <p class="status" role="alert"></p>
           <button class="btn" type="submit">Add driver</button>
@@ -179,6 +151,7 @@
         </form>
         <p class="status" role="alert" data-list></p>
       </div>
+    </div>
     </div>
   </div>
 </section>

@@ -247,17 +247,17 @@
   [f.event, f.people].forEach(x => x.addEventListener("input", trip));
   const step = by => { f.people.value = Math.max(1, Math.min(60, (parseInt(f.people.value, 10) || 0) + by)); trip(); };
   $("less").addEventListener("click", () => step(-1)); $("more").addEventListener("click", () => step(1));
-  const saved = () => { try { return JSON.parse(localStorage.getItem("shuttlr-rides")) || []; } catch { return []; } };
-  form.addEventListener("registered", ({ detail: d }) => {
-    try { localStorage.setItem("shuttlr-rides", JSON.stringify([{ event: d.event, from: d.from, people: d.people }, ...saved()].slice(0, 20))); } catch {}
-  });
-  const mine = () => {
-    const rides = saved().map(r => {
-      const n = make("div", "mine"); n.append(make("b", "", r.event), make("span", "", `${r.people} ${r.people === "1" ? "person" : "people"} from ${r.from}. You're on the waiting list. We'll contact you when bookings open.`)); return n;
-    });
-    if (rides.length) return $("mine").replaceChildren(...rides);
-    const a = make("a", "go", "Find an event"); a.href = "#events";
-    $("mine").replaceChildren(make("p", "empty", "You haven't joined a waiting list yet. The rides you ask for will show here."), a);
+  const mine = async () => {
+    const show = rides => {
+      if (rides.length) return $("mine").replaceChildren(...rides.map(r => {
+        const n = make("div", "mine"); n.append(make("b", "", r.event), make("span", "", `${r.people} ${r.people === "1" ? "person" : "people"} from ${r.from}. You're on the waiting list. We'll contact you when bookings open.`)); return n;
+      }));
+      const a = make("a", "go", "Find an event"); a.href = "#events";
+      $("mine").replaceChildren(make("p", "empty", "You haven't joined a waiting list yet. The rides you ask for will show here."), a);
+    };
+    if (ShuttlrDb.signedIn()) $("mine").replaceChildren(make("p", "empty", "Getting your rides…"));
+    try { show(await ShuttlrDb.rides()); }
+    catch (err) { console.error(err); $("mine").replaceChildren(make("p", "empty", "We couldn't get your rides. Check your connection and open this page again.")); }
   };
 
   /* Which screen is showing */

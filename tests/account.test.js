@@ -1,11 +1,11 @@
-// Goes through the shuttle account pages with a stand-in for Supabase. The rules about who can see what
+// Goes through the passenger and shuttle account pages with a stand-in for Supabase. The rules about who can see what
 // are checked separately, on the database itself, by supabase/tests/accounts.sql.
 // Run: node tests/account.test.js   (needs Playwright with Chromium; SHOTS=folder saves pictures)
 const { chromium } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path"), assert = require("assert");
 const root = path.join(__dirname, ".."), shots = process.env.SHOTS;
 const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
-const db = { companies: [], vehicles: [], drivers: [] }, codes = []; let factors = [], phoneOf = null, sent = null, smsDone = false, smsDown = false, smsCodes = true, down = false, n = 0;
+const db = { companies: [], vehicles: [], drivers: [], profiles: [], ride_requests: [] }, codes = []; let pass = null, confirmed = false, reset = false, others = 0, factors = [], phoneOf = null, sent = null, smsDone = false, smsDown = false, smsCodes = true, down = false, n = 0;
 const user = () => ({ id: "11111111-1111-4111-8111-111111111111", aud: "authenticated", email: "thandi@example.com", factors });
 const b64 = o => Buffer.from(JSON.stringify(o)).toString("base64url");
 const session = aal => ({ access_token: `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: user().id, aal, amr: [], exp: Math.floor(Date.now() / 1000) + 3600, session_id: "s" })}.c2ln`, token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: "r" + n++, user: user() });
@@ -14,9 +14,21 @@ const api = (req, url, body) => {
   if (down) return [500, { message: "down" }];
   const p = url.pathname, token = (req.headers.authorization || "").split(".")[1];
   const aal = token && JSON.parse(Buffer.from(token, "base64url")).aal;
-  if (p === "/auth/v1/otp") { codes.push(body.email); return [200, {}]; }
-  if (p === "/auth/v1/verify") return body.token === "123456" ? [200, session("aal1")] : [403, { error_code: "otp_expired", message: "Token has expired or is invalid" }];
+  if (p === "/auth/v1/signup") { codes.push(body.email); if (pass === null) pass = body.password; return [200, user()]; }
+  if (p === "/auth/v1/resend") { codes.push(body.email); return [200, {}]; }
+  if (p === "/auth/v1/recover") { codes.push(body.email); reset = true; return [200, {}]; }
+  if (p === "/auth/v1/verify") {
+    if (body.token !== "123456" || body.type !== (reset ? "recovery" : "email")) return [403, { error_code: "otp_expired", message: "Token has expired or is invalid" }];
+    confirmed = true; reset = false; return [200, session("aal1")];
+  }
+  if (p === "/auth/v1/token") return body.password !== pass ? [400, { error_code: "invalid_credentials", message: "Invalid login credentials" }] : confirmed ? [200, session("aal1")] : [400, { error_code: "email_not_confirmed", message: "Email not confirmed" }];
+  if (p === "/auth/v1/user" && req.method === "PUT") {
+    if (factors.some(f => f.status === "verified") && aal !== "aal2") return [401, { error_code: "insufficient_aal", message: "AAL2 required" }];
+    if (body.password === pass) return [422, { error_code: "same_password", message: "same" }];
+    pass = body.password; return [200, user()];
+  }
   if (p === "/auth/v1/user") return [200, user()];
+  if (p === "/auth/v1/logout" && url.searchParams.get("scope") === "others") { others++; return [204]; }
   if (p === "/auth/v1/logout") { smsDone = false; sent = null; return [204]; }
   if (p === "/auth/v1/factors") { const f = { id: "f" + n++, factor_type: "totp", status: "unverified", friendly_name: body.friendly_name }; factors.push(f); return [200, { ...f, type: "totp", totp: { qr_code: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'><path d='M0 0h1v1H0z'/></svg>", secret: "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP", uri: "otpauth://totp/Shuttlr:thandi@example.com?secret=JBSWY3DPEHPK3PXP&issuer=Shuttlr" } }]; }
   const f = p.match(/^\/auth\/v1\/factors\/(\w+)(\/\w+)?$/);
@@ -32,16 +44,18 @@ const api = (req, url, body) => {
     sent = to; return [200, { state: "send", ends: to.slice(-3) }];
   }
   const t = p.match(/^\/rest\/v1\/(\w+)$/);
-  if (t && aal === "aal1" && !smsDone && req.method === "GET") return [200, []];
-  if (!t || (aal !== "aal2" && !smsDone)) return [401, { code: "42501", message: "not allowed: " + p }];
+  if (t && !/profiles|ride_requests/.test(t[1]) && aal === "aal1" && !smsDone && req.method === "GET") return [200, []];
+  if (!t || (!/profiles|ride_requests/.test(t[1]) && aal !== "aal2" && !smsDone)) return [401, { code: "42501", message: "not allowed: " + p }];
   const rows = db[t[1]], id = (url.searchParams.get("id") || "").replace("eq.", ""), one = /vnd.pgrst.object/.test(req.headers.accept);
   let out = rows;
+  if (req.method === "POST" && Array.isArray(body)) { rows.push(...body.map(r => ({ id: "row" + n++, ...r }))); return [201]; }
+  if (t[1] === "ride_requests") out = [...rows].reverse();
   if (req.method === "POST") {
     if (body.plate) body.plate = body.plate.toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (rows.some(r => body.plate && r.plate === body.plate)) return [409, { code: "23505", message: "duplicate key" }];
     rows.push(out = { id: "row" + n++, status: "pending", checked_until: null, ...body }); out = [out];
   }
-  if (req.method === "PATCH") { out = rows.filter(r => r.id === id); out.forEach(r => Object.assign(r, body)); }
+  if (req.method === "PATCH") { out = t[1] === "profiles" ? rows : rows.filter(r => r.id === id); out.forEach(r => Object.assign(r, body)); }
   if (req.method === "DELETE") { db[t[1]] = rows.filter(r => r.id !== id); return [204]; }
   return [200, one ? out[0] : out];
 };
@@ -67,19 +81,19 @@ const server = http.createServer((req, res) => {
     const press = name => page.getByRole("button", { name, exact: true }).click();
     const shot = async name => {
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + " is too wide");
-      assert.equal(await page.evaluate(() => ["loading", "email-step", "code-step", "choose-step", "sms-step", "lock-step", "second-step", "company-step", "home"].filter(id => document.getElementById(id).checkVisibility()).length), 1, name + " shows more than one step");
+      assert.equal(await page.evaluate(() => [...document.querySelectorAll("[data-step]")].filter(x => x.checkVisibility()).length), 1, name + " shows more than one step");
       if (shots) await page.addStyleTag({ content: '.top nav { position: static !important; display: none !important; } body { padding: 0 !important; } footer { display: none; }' });
       if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true });
     };
     await page.goto(base + "/");
-    await page.evaluate(() => sessionStorage.setItem("shuttlr-company", JSON.stringify({ company: "Thandi's Shuttles", name: "Thandi M", mobile: "+27821234567", from: "Soweto, Johannesburg", email: "thandi@example.com" })));
-    await page.goto(base + "/operators/account/"); await see("Sign in or sign up");
-    assert.equal(await page.inputValue("#email"), "thandi@example.com");
-    await page.fill("#email", "nope"); await press("Email me a code"); await see("Check the email address"); assert.equal(codes.length, 0);
-    await page.fill("#email", "Thandi@Example.com"); await shot("1-email");
-    await press("Email me a code"); await see("Enter your code"); assert.deepEqual(codes, ["thandi@example.com"]); await shot("2-code");
-    await page.fill("#code", "999999"); await press("Sign in"); await see("wrong or has run out");
-    await page.fill("#code", "123 456"); await press("Sign in"); await see("Lock your account"); await shot("3-choose");
+    await page.evaluate(() => sessionStorage.setItem("shuttlr-signup", JSON.stringify({ type: "operator", company: "Thandi's Shuttles", name: "Thandi M", mobile: "+27821234567", from: "Soweto, Johannesburg", email: "thandi@example.com" })));
+    await page.goto(base + "/operators/account/"); await see("For shuttle companies");
+    assert.equal(await page.inputValue("#up-email"), "thandi@example.com"); await press("Create account"); await see("Please fill this in.");
+    await page.fill("#up-password", "short"); await press("Create account"); await see("Use at least 8 characters."); assert.equal(codes.length, 0);
+    pass = "someone-elses-try"; await page.fill("#up-password", "minibus taxi 9"); await press("Show password"); assert.equal(await page.getAttribute("#up-password", "type"), "text"); await press("Hide password"); await shot("1-create");
+    await page.locator("#up-step").getByRole("button", { name: "Create account" }).click(); await see("Check your email"); assert.deepEqual(codes, ["thandi@example.com"]); await shot("2-code");
+    await page.fill("#code", "999999"); await press("Continue"); await see("wrong or has run out");
+    await page.fill("#code", "123 456"); await press("Continue"); await see("Lock your account"); assert.equal(pass, "minibus taxi 9", "the password is this person's"); await shot("3-choose");
     await press("Use an authenticator app"); await see("Lock your account with an app"); assert.match(await page.getAttribute("#lock-link", "href"), /^otpauth:/); await shot("3b-app");
     await page.reload(); await see("Lock your account"); await press("Use an authenticator app"); await see("Lock your account with an app"); assert.equal(factors.length, 1, "one left after starting again");
     await page.fill("#lock-code", "000000"); await press("Lock my account"); await see("didn't match");
@@ -99,15 +113,21 @@ const server = http.createServer((req, res) => {
     down = true; await press("Remove Sipho D"); await press("Yes, remove Sipho D"); await see("That didn't work"); await see("Sipho D"); down = false;
     await page.setViewportSize({ width: 1280, height: 900 }); await shot("6-computer"); await page.setViewportSize({ width: 390, height: 844 });
 
-    await press("Sign out"); await see("Sign in or sign up"); assert(!(await page.content()).includes("Sipho D"), "nothing left on the page after signing out");
-    await page.fill("#email", "thandi@example.com"); await press("Email me a code"); await page.fill("#code", "123456"); await press("Sign in"); await see("One more code"); assert.equal(factors.length, 1); await shot("7-second");
+    await press("Sign out"); await see("New to Shuttlr?"); assert(!(await page.content()).includes("Sipho D"), "nothing left on the page after signing out");
+    const signIn = async () => { await page.fill("#email", "thandi@example.com"); await page.fill("#password", pass); await press("Sign in"); };
+    await page.fill("#email", "Thandi@example.com"); await page.fill("#password", "wrong one"); await press("Sign in"); await see("email or password is wrong"); await shot("1-sign-in");
+    await signIn(); await see("One more code"); assert.equal(factors.length, 1); await shot("7-second");
     assert(await page.getByRole("link", { name: "info@shuttlr.co.za" }).first().isVisible());
     await page.fill("#second-code", "654321"); await press("Continue"); await see("Your company is approved.");
+    // Forgot password. A shuttle needs its app before it can set a new one.
+    await press("Sign out"); await press("Forgot password?"); await page.fill("#forgot-email", "thandi@example.com"); await shot("8-forgot"); await press("Email me a code"); await see("If there's an account for");
+    await page.fill("#code", "123456"); await press("Continue"); await see("One more code"); await page.fill("#second-code", "654321"); await press("Continue"); await see("Choose a new password"); await shot("8-new");
+    await page.fill("#new-password", "minibus taxi 9"); await press("Save password"); await see("your old password"); await page.fill("#new-password", "new wheels 2027"); await press("Save password"); await see("Your company is approved.");
+    assert.equal(pass, "new wheels 2027"); assert.equal(others, 1);
     down = true; await page.reload(); await see("We couldn't get your account"); down = false; await press("Try again"); await see("Your company is approved.");
 
     // The same again for someone who picks SMS
-    await press("Sign out"); await see("Sign in or sign up"); factors = []; db.companies = []; db.vehicles = []; db.drivers = [];
-    const signIn = async () => { await page.fill("#email", "thandi@example.com"); await press("Email me a code"); await page.fill("#code", "123456"); await press("Sign in"); };
+    await press("Sign out"); await see("New to Shuttlr?"); factors = []; db.companies = []; db.vehicles = []; db.drivers = [];
     await signIn(); await see("Lock your account"); await page.fill("#phone", "+44 7700 900000"); await press("SMS me a code"); await see("only work with South African");
     smsDown = true; await page.fill("#phone", "082 123 4567"); await press("SMS me a code"); await see("couldn't send the SMS"); smsDown = false;
     await press("SMS me a code"); await see("phone ending in"); assert.equal(sent, "+27821234567"); await see("Change how I get it"); await shot("3c-sms");
@@ -122,6 +142,22 @@ const server = http.createServer((req, res) => {
     smsCodes = false; await page.reload(); await see("No vehicles yet."); await press("Sign out"); await signIn(); await see("phone ending in");
     await press("Sign out"); phoneOf = null; await signIn(); await see("Lock your account with an app"); assert(!(await page.isVisible("#use-sms")), "no SMS offered"); await shot("3d-app-only");
     await page.fill("#lock-code", "654321"); await press("Lock my account"); await see("No vehicles yet.");
+
+    // Passengers: a ride asked for on this phone moves to the new account, and shows in the app
+    await press("Sign out"); await see("New to Shuttlr?"); factors = []; pass = null; confirmed = false; codes.length = 0; await page.getByRole("link", { name: "I need a ride" }).click(); await page.waitForURL("**/account/");
+    await page.evaluate(() => { localStorage.setItem("shuttlr-rides", JSON.stringify([{ event: "Soweto Derby", from: "Soweto", people: "3" }, { event: "Older one", from: "Soweto", people: "1" }])); });
+    await press("Create an account"); await page.fill("#up-email", "thandi@example.com"); await page.fill("#up-password", "derby day 1970"); await page.locator("#up-step [type=submit]").click(); await see("Check your email");
+    await page.reload(); await signIn(); await see("Check your email"); assert.equal(codes.length, 2, "an unconfirmed email gets a new code"); // left before typing it in
+    await page.fill("#code", "123456"); await press("Continue"); await see("So your shuttle knows"); await shot("9-details");
+    await page.fill("#name", "Thandi M"); await page.fill("#mobile", "12"); await press("Save"); await see("Check the number"); await page.fill("#mobile", "082 123 4567"); await press("Save"); await see("Hi, Thandi"); await see("3 people from Soweto"); await shot("9-rides");
+    assert.deepEqual(db.ride_requests.map(r => r.event), ["Older one", "Soweto Derby"]); assert.equal(await page.evaluate(() => localStorage.getItem("shuttlr-rides")), "[]");
+    await page.reload(); await see("Hi, Thandi"); assert.equal(db.ride_requests.length, 2, "moved once");
+    await press("Change my details"); await page.fill("#mobile", ""); await press("Save"); await see("Not added"); assert.equal(db.profiles[0].mobile, null);
+    await page.goto(base + "/app/#rides"); await see("1 person from Soweto"); assert.equal(await page.textContent(".sign-in"), "Account"); assert(!(await page.isVisible("[data-new-account]")));
+    await page.goto(base + "/app/?z#ride/Ultra"); await page.waitForFunction(() => document.getElementById("email").value === "thandi@example.com" && document.getElementById("name").value === "Thandi M");
+    await page.goto(base + "/account/"); await see("Hi, Thandi"); await press("Sign out"); await see("New to Shuttlr?"); assert(!(await page.content()).includes("Soweto Derby"));
+    await press("Forgot password?"); await page.fill("#forgot-email", "thandi@example.com"); await press("Email me a code"); await page.fill("#code", "123456"); await press("Continue"); await see("Choose a new password"); await page.fill("#new-password", "derby day 2027"); await press("Save password"); await see("Hi, Thandi");
+    await page.goto(base + "/"); assert.equal(await page.textContent(".sign-in"), "Account"); assert(!(await page.isVisible("[data-new-account]")));
     assert.deepEqual(errors, []);
     console.log("All account page checks passed");
   } finally { await browser.close(); server.close(); }

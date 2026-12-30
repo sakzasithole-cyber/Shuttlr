@@ -49,15 +49,17 @@ Each event in `app/events.json` has a name, `start` and `end` dates (year-month-
 
 Riders can add an event that isn't listed. It shows in the Riders tab with `NEW:` in front of the event, its place and its date.
 
-## Shuttle accounts
+## Accounts
 
-`/operators/account/` lets shuttle companies sign in with a code by email plus a second code, by SMS or from an authenticator app, and add their vehicles and drivers. The data is in Supabase. `supabase/migrations` holds the tables and the rules about who can see what, in the order they were applied.
+Everyone signs in with an email and password, and confirms their email with a code. `/account/` is for passengers: their details and ride requests. `/operators/account/` is for shuttle companies: vehicles and drivers, with a second step from an authenticator app (or by SMS once that's on). `assets/signin.js` is shared by both.
+
+The data is in Supabase. `supabase/migrations` holds the tables and the rules about who can see what, in the order they were applied.
 
 To switch accounts on, in the Supabase dashboard:
 
 1. **Authentication > Emails > SMTP Settings**: enter ZeptoMail's SMTP details, sending from `info@shuttlr.co.za`. Without this, codes only reach people on the Supabase team.
-2. **Authentication > Emails > Templates**: in both "Confirm sign up" and "Magic link or OTP", replace the link with `Your Shuttlr code is {{ .Token }}`.
-3. **Authentication > URL Configuration**: set the site URL to `https://shuttlr.co.za`.
+2. **Authentication > Emails > Templates**: in "Confirm sign up" and "Reset password", replace the link with `Your Shuttlr code is {{ .Token }}`.
+3. **Authentication > URL Configuration**: set the site URL to `https://shuttlr.co.za`. Under **Sign In / Providers > Email**, set the minimum password length to 8.
 4. For SMS codes, **Edge Functions > Secrets**: add `BULKSMS_TOKEN_ID` and `BULKSMS_TOKEN_SECRET`, then set `smsCodes: true` in `assets/config.js`. Until then only the authenticator app is offered. Limits on how many are sent are in the `phone_step` migration.
 
 Never put those passwords in this repository. To approve a company, vehicle or driver, change its `status` in the Supabase table editor. Vehicles and drivers also need `checked_until`, the date the first of their documents runs out.

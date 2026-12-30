@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your account: Shuttlr</title>
+<meta name="description" content="Sign in to Shuttlr to see the rides you have asked for.">
+<link rel="canonical" href="https://shuttlr.co.za/account/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Shuttlr">
+<meta property="og:title" content="Your account: Shuttlr">
+<meta property="og:description" content="Sign in to Shuttlr to see the rides you have asked for.">
+<meta property="og:url" content="https://shuttlr.co.za/account/">
+<meta property="og:image" content="https://shuttlr.co.za/assets/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffc629">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/overpass.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/config.js" defer></script>
+<script src="/assets/site.js" defer></script>
+<script src="/assets/db.js" defer></script>
+<script src="/assets/signin.js" defer></script>
+<script src="/assets/rider.js" defer></script>
+</head>
+<body data-account="rider">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/">Shuttlr</a>
+    <nav aria-label="Main">
+      <a href="/"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 13L14 4l10 9v11h-7v-7h-6v7H4z"/></svg>Home</a>
+      <a href="/app/#events"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 7h20v17H4zM4 12h20M9 3v6M19 3v6"/></svg>Events</a>
+      <a href="/app/#rides"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 20V9q0-3 3-3h11q2 0 3 2l3 5 2 1v6z"/><circle cx="9" cy="20" r="3" class="f"/><circle cx="20" cy="20" r="3" class="f"/></svg>My rides</a>
+      <a href="/app/#play"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8 4l15 10L8 24z"/></svg>Play</a>
+    </nav>
+    <a class="sign-in" href="/account/">Sign in</a>
+  </div>
+</header>
+<main id="main">
+<section class="hero account">
+  <div class="wrap">
+    <div>
+      <h1 id="hello">Your account</h1>
+      <p class="who" id="who" hidden><span></span> <button class="add" type="button" id="out">Sign out</button></p>
+    </div>
+    <div class="col">
+    <div class="panel" id="loading" data-step><p role="status">Getting your account…</p></div>
+    <noscript><p class="panel">Your account needs JavaScript. Please switch it on to sign in.</p></noscript>
+    <div id="signin"></div>
+
+    <div class="panel" id="details-step" data-step tabindex="-1" hidden>
+      <h2>Your details</h2>
+      <p class="note">So your shuttle knows who to look out for.</p>
+      <form novalidate>
+        <div class="field"><label for="name">Name</label><input id="name" name="name" autocomplete="name" maxlength="100" required></div>
+        <div class="field"><label for="mobile">WhatsApp number <small>(optional)</small></label><input id="mobile" name="mobile" type="tel" autocomplete="tel" maxlength="25"></div>
+        <p class="status" role="alert"></p>
+        <button class="btn" type="submit">Save</button>
+      </form>
+      <p class="links"><button class="add" type="button" id="cancel" hidden>Cancel</button></p>
+    </div>
+
+    <div id="home" data-step tabindex="-1" hidden>
+      <div class="panel">
+        <h2>Your rides</h2>
+        <ul class="fleet" id="rides"></ul>
+        <a class="btn light" href="/app/#events">Find an event</a>
+      </div>
+      <div class="panel">
+        <h2>Your details</h2>
+        <dl id="details"></dl>
+        <button class="add" type="button" id="edit">Change my details</button>
+      </div>
+    </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer>
+  <div class="wrap">
+    <p>Shuttlr is independent and isn't affiliated with any event organiser.</p>
+    <nav aria-label="Footer" data-social>
+      <span data-contact></span>
+      <a href="/operators/">Drive with us</a>
+      <a href="/privacy/">Privacy</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

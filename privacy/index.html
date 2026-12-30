@@ -20,6 +20,7 @@
 <link rel="preload" href="/assets/overpass.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
 <script src="/assets/config.js" defer></script>
+<script src="/assets/db.js" defer></script>
 <script src="/assets/site.js" defer></script>
 </head>
 <body>
@@ -33,16 +34,18 @@
       <a href="/app/#rides"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 20V9q0-3 3-3h11q2 0 3 2l3 5 2 1v6z"/><circle cx="9" cy="20" r="3" class="f"/><circle cx="20" cy="20" r="3" class="f"/></svg>My rides</a>
       <a href="/app/#play"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8 4l15 10L8 24z"/></svg>Play</a>
     </nav>
+    <a class="sign-in" href="/account/">Sign in</a>
   </div>
 </header>
 <main id="main">
 <div class="wrap"><article class="prose">
   <h1>Privacy notice</h1>
-  <p>This covers the registration forms and shuttle accounts on shuttlr.co.za. We'll update it before bookings open, because bookings will need more information.</p>
+  <p>This covers the registration forms and accounts on shuttlr.co.za. We'll update it before bookings open, because bookings will need more information.</p>
   <h2>What we collect</h2>
   <ul>
     <li>Riders: your name, email, WhatsApp number if you give it, the event you want to get to (with its place and date if you add your own), where you leave from and your group size.</li>
     <li>Operators: your company name, your name, contact details, location, fleet size, licence and cross-border permit status, and any notes you add.</li>
+    <li>Passenger accounts: your email, name, WhatsApp number if you give it, and the rides you've asked for.</li>
     <li>Shuttle accounts: your company's details, its vehicles (number plate, make and seats), your drivers' names, and the cellphone number that gets your sign-in codes if you choose SMS.</li>
     <li>Both: when you registered, and the link, ad or website that brought you here.</li>
   </ul>
@@ -52,7 +55,7 @@
   <p>Riders also get a welcome email and go on our email list. Reply STOP to any email and we'll take you off it.</p>
   <h2>Who can see it</h2>
   <p>Only people working on Shuttlr. We don't sell it or give riders' details to operators. Registrations are stored in Google Sheets and our emails go through Google, so Google processes them for us and may store them outside South Africa.</p>
-  <p>Shuttle accounts are stored with Supabase in Germany. Sign-in codes go out through our email and SMS providers, who get your email address or cellphone number to deliver them.</p>
+  <p>Accounts are stored with Supabase in Germany. Your password is stored scrambled, so we can't see it. Codes go out through our email and SMS providers, who get your email address or cellphone number to deliver them.</p>
   <p>When place suggestions are switched on, what you type in the location box is sent to Google to find matching suburbs and towns. <a href="https://policies.google.com/privacy">Google's privacy policy</a> covers how it handles that.</p>
   <p>If you open the event map, Google supplies it, so Google receives your internet address and how you use the map. Nothing is sent to Google for the map until you open it.</p>
   <h2>How long we keep it</h2>
@@ -60,7 +63,7 @@
   <h2>Your rights</h2>
   <p>Under the Protection of Personal Information Act you can ask what we hold about you, have it corrected or deleted, and withdraw your consent. Contact us at <span data-contact>the address in any message we send you</span>. You can also complain to the <a href="https://inforegulator.org.za/">Information Regulator</a>.</p>
   <h2>Browser storage</h2>
-  <p>We don't use advertising or tracking cookies. The site remembers which link brought you here until you close the tab. If you play the pothole game, your best score stays in your browser and isn't sent to us. If you sign in to a shuttle account, your browser keeps you signed in until you sign out. The app also keeps a list of your ride requests on your phone.</p>
+  <p>We don't use advertising or tracking cookies. The site remembers which link brought you here until you close the tab. If you play the pothole game, your best score stays in your browser and isn't sent to us. If you sign in, your browser keeps you signed in until you sign out. The app also keeps a list of your ride requests on your phone, and moves it to your account if you sign in.</p>
 </article></div>
 </main>
 <footer>
