@@ -5,8 +5,8 @@ const { chromium } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path"), assert = require("assert");
 const root = path.join(__dirname, ".."), shots = process.env.SHOTS;
 const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
-const db = { companies: [], vehicles: [], drivers: [], profiles: [], ride_requests: [] }, codes = []; const welcomes = [], saves = []; let asked = 0, idTrouble = ""; let mail = "unsent", emailDone = false, tickets = 0, ticketOk = true, pass = null, confirmed = false, reset = false, others = 0, factors = [], phoneOf = null, sent = null, smsDone = false, smsDown = false, smsCodes = true, down = false, n = 0;
-const user = () => ({ id: "11111111-1111-4111-8111-111111111111", aud: "authenticated", email: "thandi@example.com", factors });
+const db = { companies: [], vehicles: [], drivers: [], profiles: [], ride_requests: [] }, codes = []; const welcomes = [], saves = []; let login = "thandi@example.com", spare = null, adding = null, asked = 0, idTrouble = ""; let mail = "unsent", emailDone = false, tickets = 0, ticketOk = true, pass = null, confirmed = false, reset = false, others = 0, factors = [], phoneOf = null, sent = null, smsDone = false, smsDown = false, smsCodes = true, down = false, n = 0;
+const user = () => ({ id: "11111111-1111-4111-8111-111111111111", aud: "authenticated", email: login, factors });
 const b64 = o => Buffer.from(JSON.stringify(o)).toString("base64url");
 const session = (aal, how = "otp") => ({ access_token: `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: user().id, aal, amr: [{ method: how, timestamp: 1 }], exp: Math.floor(Date.now() / 1000) + 3600, session_id: "s" })}.c2ln`, token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: "r" + n++, user: user() });
 
@@ -47,6 +47,18 @@ const api = (req, url, body) => {
   if (f && f[2] === "/challenge") return [200, { id: "c1", type: "totp", expires_at: 9e9 }];
   if (f && f[2] === "/verify") { if (body.code !== "654321") return [422, { error_code: "mfa_verification_failed", message: "Invalid TOTP code entered" }]; factors.find(x => x.id === f[1]).status = "verified"; return [200, session("aal2")]; }
   if (p === "/functions/v1/welcome") { welcomes.push(body.kind); return [200, { state: mail }]; }
+  if (p === "/rest/v1/rpc/recovery_email") return [200, spare && spare[0] + "•••" + spare.slice(spare.indexOf("@"))];
+  if (p === "/functions/v1/recovery") {
+    const app = factors.some(f => f.status === "verified"), say = (state, more) => [200, { state, ...more }];
+    if (body.act === "add") { if (body.password !== pass) return say("password"); if (body.email === login) return say("same"); adding = body.email; return say("sent"); }
+    if (body.act === "added") { if (body.code !== "888888") return say("wrong"); spare = adding; return say("done"); }
+    if (body.act === "start") return say("sent");
+    if (body.act === "remove-app") { factors = []; return say("done"); }
+    if (!spare || body.email !== login || body.code !== "888888") return say("wrong");
+    if (body.act === "check") return say("ok", { app });
+    if (app && body.password !== pass) return say("password");
+    pass = body.password; login = spare; spare = null; return say("done", { email: login });
+  }
   if (p === "/functions/v1/phone-code") {
     if (body.code) { if (body.code !== "777777" || !sent) return [200, { state: "wrong" }]; phoneOf = sent; smsDone = true; return [200, { state: "done" }]; }
     if (smsDone) return [200, { state: "done" }];
@@ -141,6 +153,16 @@ const server = http.createServer((req, res) => {
     await press("Sign out"); await signIn(); await see("How do you want your code?"); await press("Use an authenticator app"); await see("One more code"); assert.equal(factors.length, 1); await shot("7-second");
     await press("Get it another way"); await press("Email me a code"); await page.fill("#code", "123456"); await press("Continue"); await see("Your company is approved."); await press("Sign out");
     await signIn(); await press("Use an authenticator app"); await page.fill("#second-code", "654321"); await press("Continue"); await see("Your company is approved.");
+    // A recovery email: add it, then get in with it. With an app, their password is needed too.
+    await press("Add a recovery email"); await page.fill("#recovery-email", login); await page.fill("#recovery-password", "nope nope"); await press("Send the code"); await see("That password is wrong."); await page.fill("#recovery-password", pass); await press("Send the code"); await see("That's the email you sign in with.");
+    await page.fill("#recovery-email", "spare@example.com"); await shot("10-add"); await press("Send the code"); await see("We've sent a code to spare@example.com"); await press("Back to my account"); await see("If you get locked out"); await press("Add a recovery email"); await page.fill("#recovery-email", "spare@example.com"); await page.fill("#recovery-password", pass); await press("Send the code");
+    await page.fill("#code", "111111"); await press("Continue"); await see("That code is wrong"); await page.fill("#code", "888888"); await press("Continue"); await see("Your recovery email is s•••@example.com."); await shot("10-home");
+    await press("Sign out"); await signIn(); await see("How do you want your code?"); await press("Can't get into your email?"); await see("The email you used to sign in with"); assert.equal(await page.inputValue("#lost-email"), login); await shot("10-lost"); await press("Send the code"); await see("has a recovery email"); await page.fill("#code", "888888"); await press("Continue"); await see("Now your password");
+    await page.fill("#prove-password", "nope nope"); await press("Continue"); await see("That password is wrong."); await page.fill("#prove-password", pass); await press("Continue"); await see("How do you want your code?"); assert.equal(login, "spare@example.com"); await see("spare@example.com");
+    codes.length = 0; await press("Email me a code"); await see("We've sent a code to spare@example.com"); assert.deepEqual(codes, ["spare@example.com"]); await page.fill("#code", "123456"); await press("Continue"); await see("Your company is approved."); await see("Add a recovery email, so");
+    // A lost app can be taken off, and a new one set up
+    { const was = factors; await press("Remove the app"); await press("Keep it"); await press("Remove the app"); await press("Yes, remove it"); await see("Your app is removed."); assert.equal(factors.length, 0); factors = was; }
+    login = "thandi@example.com"; await page.reload(); await see("Your company is approved.");
     // Forgot password. A shuttle needs its app before it can set a new one.
     await press("Sign out"); await press("Forgot password?"); await page.fill("#forgot-email", "thandi@example.com"); await shot("8-forgot"); await press("Email me a code"); await see("If there's an account for");
     await page.fill("#code", "123456"); await press("Continue"); await see("One more code"); assert(!(await page.isVisible("#second-step [data-other]")), "a new password needs the app"); await page.fill("#second-code", "654321"); await press("Continue"); await see("Choose a new password"); await shot("8-new");
@@ -189,9 +211,12 @@ const server = http.createServer((req, res) => {
     await press("Fix my ID number"); await page.waitForSelector("#id:visible"); await press("Cancel"); await press("Get help"); await see("We've got your request"); assert.equal(asked, 1); assert(!(await page.isVisible("#help"))); await shot("9-asked");
     Object.assign(db.profiles[0], { status: "blocked", blocked_at: new Date(Date.now() - 29 * 864e5).toISOString() }); await page.reload(); await see("This account is blocked"); assert(!(await page.isVisible("#fix-id")) && !(await page.isVisible("#edit"))); await shot("9-blocked"); await press("Ask for a review"); await see("We're reviewing your account"); assert.equal(asked, 2);
     db.profiles[0].review_refused_at = "2026-01-01"; await page.reload(); await see("permanently blocked"); Object.assign(db.profiles[0], { review_refused_at: null, review_asked_at: null, blocked_at: new Date(Date.now() - 31 * 864e5).toISOString() }); await page.reload(); await see("permanently blocked"); assert(!(await page.isVisible("#help")));
+    // A passenger who lost their email chooses a new password. A stranger can't tell if there's a recovery email.
+    db.profiles[0].status = "live"; db.profiles[0].review_asked_at = null; await page.reload(); await see("You're verified"); const old = pass; spare = "spare@example.com"; await press("Sign out"); await press("Can't get into your email?"); await page.fill("#lost-email", "nobody@example.com"); await press("Send the code"); await see("has a recovery email"); await page.fill("#code", "888888"); await press("Continue"); await see("That code is wrong"); await press("Back to sign in");
+    await press("Can't get into your email?"); await page.fill("#lost-email", login); await press("Send the code"); await page.fill("#code", "888888"); await press("Continue"); await see("Choose a new password"); await page.fill("#new-password", "new song 2027"); await page.fill("#new-confirm", "new song 2027"); await press("Save password"); await see("Hi, Thandi"); assert.equal(login, "spare@example.com"); await see("Add a recovery email, so"); login = "thandi@example.com"; pass = old;
     db.profiles[0].status = "live"; await page.reload(); await see("You're verified"); await press("Change my details"); assert(!(await page.isVisible("#id"))); await press("Cancel");
     await page.goto(base + "/app/#rides"); await see("1 person from Soweto"); assert.equal(await page.textContent(".sign-in"), "Account"); assert(!(await page.isVisible("[data-new-account]"))); assert(!(await page.isVisible("#verify")), "already verified");
-    await page.goto(base + "/app/?z#ride/Ultra"); await page.waitForFunction(() => document.getElementById("email").value === "thandi@example.com" && document.getElementById("name").value === "Thandi Dube");
+    await page.goto(base + "/app/?z#ride/Ultra"); await page.waitForFunction(() => document.getElementById("email").value === "spare@example.com" && document.getElementById("name").value === "Thandi Dube");
     await page.goto(base + "/account/"); await see("Hi, Thandi"); await press("Sign out"); await see("New to Shuttlr?"); assert(!(await page.content()).includes("Soweto Derby"));
     await press("Forgot password?"); await page.fill("#forgot-email", "thandi@example.com"); await press("Email me a code"); await page.fill("#code", "123456"); await press("Continue"); await see("Choose a new password"); await page.fill("#new-password", "derby day 2027"); await page.fill("#new-confirm", "derby day 2027"); await press("Save password"); await see("Hi, Thandi");
     await page.goto(base + "/"); assert.equal(await page.textContent(".sign-in"), "Account"); assert(!(await page.isVisible("[data-new-account]")));

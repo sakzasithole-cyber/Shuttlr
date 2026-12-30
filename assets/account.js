@@ -146,7 +146,7 @@
     $("details").replaceChildren(...[["Contact", company.contact_name], ["WhatsApp", company.mobile], ["Based in", company.area]].map(([k, v]) => {
       const d = el("div", ""); d.append(el("dt", k), el("dd", v)); return d;
     }));
-    await Promise.all(Object.keys(lists).map(draw));
+    await Promise.all([...Object.keys(lists).map(draw), Account.recoveryBox()]);
     show("home");
     Account.welcome("shuttle");
   };

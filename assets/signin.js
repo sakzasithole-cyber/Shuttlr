@@ -12,7 +12,7 @@ window.Account = (() => {
       <form novalidate>
         <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" maxlength="200" required></div>
         <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" maxlength="72" required></div>
-        <p class="links tight"><button class="add" type="button" data-peek="password">Show password</button> <button class="add" type="button" data-go="forgot-step">Forgot password?</button></p>
+        <p class="links tight"><button class="add" type="button" data-peek="password">Show password</button> <button class="add" type="button" data-go="forgot-step">Forgot password?</button> <button class="add" type="button" data-go="lost-step">Can't get into your email?</button></p>
         <p class="status" role="alert"></p>
         <button class="btn" type="submit">Sign in</button>
       </form>
@@ -69,7 +69,41 @@ window.Account = (() => {
         <button class="btn" type="submit">Continue</button>
       </form>
       <p class="links"><button class="add" type="button" data-other>Get it another way</button></p>
-      <p class="small">Lost your phone? Contact us at <a href="mailto:${SHUTTLR.contactEmail}">${SHUTTLR.contactEmail}</a>. We'll check it's really you before we reset this.</p>
+      <p class="small">Lost your app? Tap "Get it another way" and we'll email you a code instead. Still stuck? Contact us at <a href="mailto:${SHUTTLR.contactEmail}">${SHUTTLR.contactEmail}</a>. We'll check it's really you before we reset this.</p>
+    </div>
+    <div class="panel" id="lost-step" data-step tabindex="-1" hidden>
+      <h2>Can't get into your email?</h2>
+      <p class="note">If you added a recovery email, we'll send a code there. It then becomes the email you sign in with.</p>
+      <form novalidate>
+        <div class="field"><label for="lost-email">The email you used to sign in with</label><input id="lost-email" name="email" type="email" autocomplete="username" maxlength="200" required></div>
+        <p class="status" role="alert"></p>
+        <button class="btn" type="submit">Send the code</button>
+      </form>
+      <p class="links"><button class="add" type="button" data-go="in-step">Back to sign in</button></p>
+      <p class="small">No recovery email? Contact us at <a href="mailto:${SHUTTLR.contactEmail}">${SHUTTLR.contactEmail}</a>. We'll check it's really you first.</p>
+    </div>
+    <div class="panel" id="prove-step" data-step tabindex="-1" hidden>
+      <h2>Now your password</h2>
+      <p class="note">This account has an authenticator app, so we also need the password you already use.</p>
+      <form novalidate>
+        <div class="field"><label for="prove-password">Password</label><input id="prove-password" name="password" type="password" autocomplete="current-password" maxlength="72" required></div>
+        <p class="links tight"><button class="add" type="button" data-peek="prove-password">Show password</button></p>
+        <p class="status" role="alert"></p>
+        <button class="btn" type="submit">Continue</button>
+      </form>
+      <p class="small">Forgot it too? Contact us at <a href="mailto:${SHUTTLR.contactEmail}">${SHUTTLR.contactEmail}</a>. We'll check it's really you first.</p>
+    </div>
+    <div class="panel" id="recovery-step" data-step tabindex="-1" hidden>
+      <h2>Your recovery email</h2>
+      <p class="note">Use a different inbox that only you can open. We'll send it a code to check it.</p>
+      <form novalidate>
+        <div class="field"><label for="recovery-email">Recovery email</label><input id="recovery-email" name="email" type="email" autocomplete="off" maxlength="200" required></div>
+        <div class="field"><label for="recovery-password">Your Shuttlr password</label><input id="recovery-password" name="password" type="password" autocomplete="current-password" maxlength="72" required></div>
+        <p class="links tight"><button class="add" type="button" data-peek="recovery-password">Show password</button></p>
+        <p class="status" role="alert"></p>
+        <button class="btn" type="submit">Send the code</button>
+      </form>
+      <p class="links"><button class="add" type="button" id="recovery-back">Back to my account</button></p>
     </div>
     <div class="panel" id="new-step" data-step tabindex="-1" hidden>
       <h2>Choose a new password</h2>
@@ -153,6 +187,7 @@ window.Account = (() => {
   // Every form: check it, switch the button off while it sends, and say so if it fails
   const onSend = (form, busy, send) => {
     const fields = [...form.querySelectorAll("input")], button = form.querySelector("[type=submit]"), label = button.textContent;
+    form.addEventListener("input", () => { form.querySelector(".status").textContent = ""; });
     form.addEventListener("submit", async e => {
       e.preventDefault();
       if (button.disabled) return;
@@ -171,7 +206,7 @@ window.Account = (() => {
   const typed = () => { try { return JSON.parse(sessionStorage.getItem("shuttlr-signup")) || {}; } catch { return {}; } };
 
   let db, enter, leave, other, user = null, email = "", password = "", resetting = false, factor = null;
-  let joining = null, ticket = null, second = false, typedIn = false; // while the second step is a code by email
+  let joining = null, ticket = null, special = null, second = false, typedIn = false; // while the second step is a code by email
 
   const peek = (f, on) => {
     f.type = on ? "text" : "password"; if (on) f.dataset.peeking = 1; else delete f.dataset.peeking;
@@ -180,10 +215,10 @@ window.Account = (() => {
   const peekAll = (b, on) => { const f = peeked(b); f.forEach(x => peek(x, on)); b.textContent = `${on ? "Hide" : "Show"} password${f.length > 1 ? "s" : ""}`; };
   document.querySelectorAll("[data-peek]").forEach(b => b.addEventListener("click", () => peekAll(b, peeked(b)[0].type === "password")));
   const clear = () => { password = ""; document.querySelectorAll("[data-peek]").forEach(b => { peekAll(b, false); peeked(b).forEach(f => f.value = ""); }); };
-  const boxes = ["email", "up-email", "forgot-email"].map($);
+  const boxes = ["email", "up-email", "forgot-email", "lost-email"].map($);
   document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => {
     const now = boxes.find(x => x.checkVisibility()); if (now) boxes.forEach(x => x.value = now.value);
-    clear(); show(b.dataset.go);
+    const home = user && special; clear(); special = null; show(home ? "home" : b.dataset.go);
   }));
 
   // The second step comes with a way back to the choices
@@ -216,8 +251,8 @@ window.Account = (() => {
   };
 
   const askCode = () => {
-    choices(second);
-    $("sent").replaceChildren(...(second ? ["We've sent a code to ", el("b", email), ". Check your spam folder if it isn't there in a minute."] : resetting
+    choices(second); $("code-back").textContent = user && special ? "Back to my account" : "Back to sign in";
+    $("sent").replaceChildren(...(special ? special.sent : second ? ["We've sent a code to ", el("b", email), ". Check your spam folder if it isn't there in a minute."] : resetting
       ? ["If there's an account for ", el("b", email), ", we've sent it a code. Check your spam folder if it isn't there in a minute."]
       : ["We've sent a code to ", el("b", email), ". Check your spam folder if it isn't there in a minute. If you already have an account, sign in instead."]));
     $("code").value = ""; show("code-step"); $("code").focus();
@@ -243,6 +278,7 @@ window.Account = (() => {
     askCode();
   });
   onSend(formIn("code-step"), "Checking…", async v => {
+    if (special) return special.code(v.code.replace(/\s/g, ""));
     if (second) {
       if (!typedIn) must(await db.auth.verifyOtp({ email, token: v.code.replace(/\s/g, ""), type: "email" }));
       typedIn = true; // if the next part fails, the code itself can't be used again
@@ -263,7 +299,7 @@ window.Account = (() => {
   $("again").addEventListener("click", async e => {
     const out = $("code-step").querySelector(".status");
     e.target.disabled = true; out.textContent = "";
-    try { must(await (second ? db.auth.signInWithOtp({ email, options: { shouldCreateUser: false } }) : resetting ? db.auth.resetPasswordForEmail(email) : db.auth.resend({ type: "signup", email }))); out.textContent = "We've sent a new code. The old one no longer works."; }
+    try { if (special) await special.again(); else must(await (second ? db.auth.signInWithOtp({ email, options: { shouldCreateUser: false } }) : resetting ? db.auth.resetPasswordForEmail(email) : db.auth.resend({ type: "signup", email }))); out.textContent = "We've sent a new code. The old one no longer works."; }
     catch (err) { out.textContent = why(err); }
     e.target.disabled = false;
   });
@@ -273,12 +309,77 @@ window.Account = (() => {
     await go(must(await db.auth.getUser()).user);
   });
   onSend(formIn("new-step"), "Saving…", async v => {
+    if (special) return special.finish(v.password);
     const { user } = must(await db.auth.updateUser({ password: v.password }));
     resetting = false;
     await db.auth.signOut({ scope: "others" });
     email = user.email; await both(v.password);
     await go(user);
   });
+
+  /* A recovery email: adding one, and getting back in with it. The server checks everything (functions/recovery). */
+  const recovery = async body => {
+    const got = must(await db.functions.invoke("recovery", { body }));
+    const plain = {
+      wrong: "That code is wrong or has run out. Check it, or send a new one.",
+      limit: "That's a lot of codes. Wait an hour, then try again.",
+      unsent: "We couldn't send the code. Check the address and try again.",
+      same: "That's the email you sign in with. Use a different one.",
+      taken: "That email already has its own Shuttlr account. Use a different one.",
+      password: "That password is wrong. Try again.",
+      weak: "That password is too easy to guess. Make it longer, or mix in numbers.",
+      "signed-out": "Please sign out, sign in again and then try this."
+    }[got.state];
+    if (plain) throw Object.assign(new Error(got.state), { plain });
+    if (got.state === "error") throw new Error(got.state);
+    return got;
+  };
+  onSend(formIn("lost-step"), "Sending…", async v => {
+    const old = v.email.toLowerCase(), send = () => recovery({ act: "start", email: old });
+    await send();
+    let code = "";
+    special = {
+      sent: ["If ", el("b", old), " has a recovery email, we've sent a code there. Check your spam folder if it isn't there in a minute."],
+      again: send,
+      code: async c => { const { app } = await recovery({ act: "check", email: old, code: c }); code = c; show(app ? "prove-step" : "new-step"); },
+      finish: async pass => {
+        email = (await recovery({ act: "finish", email: old, code, password: pass })).email; special = null; resetting = false;
+        await go(must(await db.auth.signInWithPassword({ email, password: pass })).user);
+      }
+    };
+    askCode();
+  });
+  onSend(formIn("prove-step"), "Checking…", v => special.finish(v.password));
+  // Someone at the second step who can't open the email it goes to
+  const lost = async () => { const was = user.email; await db.auth.signOut({ scope: "local" }); if (user) out(); boxes.forEach(b => b.value = was); show("lost-step"); };
+  document.querySelectorAll("[data-lost]").forEach(b => b.addEventListener("click", lost));
+  onSend(formIn("recovery-step"), "Sending…", async v => {
+    const send = () => recovery({ act: "add", email: v.email.toLowerCase(), password: v.password });
+    await send();
+    special = {
+      sent: ["We've sent a code to ", el("b", v.email.toLowerCase()), ". Check your spam folder if it isn't there in a minute."],
+      again: send,
+      code: async c => { await recovery({ act: "added", code: c }); special = null; clear(); formIn("recovery-step").reset(); await enter(user); }
+    };
+    askCode();
+  });
+  $("recovery-back").addEventListener("click", () => { clear(); show("home"); });
+  /* The box on the account page */
+  const recoveryBox = async () => {
+    const box = $("recovery"), has = must(await db.rpc("recovery_email")), out = el("p", "", "status"); out.setAttribute("role", "alert");
+    const button = (words, cls, act) => { const b = el("button", words, cls); b.type = "button"; b.addEventListener("click", act); return b; };
+    box.replaceChildren(el("h2", "If you get locked out"), el("p", has ? `Your recovery email is ${has}.` : "Add a recovery email, so you can still get in if you lose this one."),
+      button(has ? "Change it" : "Add a recovery email", has ? "add" : "btn light", () => { clear(); show("recovery-step"); }));
+    if (shuttle && must(await db.auth.mfa.listFactors()).all.some(f => f.status === "verified")) {
+      const row = el("p", "Lost the phone with your authenticator app? "), ask = () => row.replaceChildren("Remove the app from your account? ", button("Yes, remove it", "add", async e => {
+        e.target.disabled = true;
+        try { await recovery({ act: "remove-app" }); row.replaceChildren("Your app is removed. You can set up a new one next time you sign in."); } catch (err) { out.textContent = why(err); e.target.disabled = false; }
+      }), " ", button("Keep it", "add", () => row.replaceChildren(first, start)));
+      const first = "Lost the phone with your authenticator app? ", start = button("Remove the app", "add", ask);
+      row.className = "app-row"; row.append(start); box.append(row);
+    }
+    box.append(out);
+  };
 
   // Someone with an authenticator app needs it to set a new password, so an inbox alone can't get past it
   const go = async who => {
@@ -293,7 +394,7 @@ window.Account = (() => {
     await enter(who);
   };
   const out = () => {
-    user = factor = ticket = joining = null; resetting = second = false; clear();
+    user = factor = ticket = joining = special = null; resetting = second = false; clear();
     $("who").hidden = true;
     document.querySelectorAll("form").forEach(f => f.reset());
     document.querySelectorAll(".sign-in").forEach(a => a.textContent = "Sign in");
@@ -327,5 +428,5 @@ window.Account = (() => {
       show("loading", false); $("loading").replaceChildren(el("p", "We couldn't get your account. Check your connection.", "status"), again);
     }
   };
-  return { $, el, must, show, why, onSend, formIn, phone, typed, start, go, askApp, askEmail, welcome, idProblem, joined: () => { const j = joining; joining = null; return j; }, db: () => db };
+  return { $, el, must, show, why, onSend, formIn, phone, typed, start, go, askApp, askEmail, recoveryBox, welcome, idProblem, joined: () => { const j = joining; joining = null; return j; }, db: () => db };
 })();

@@ -56,7 +56,7 @@
     const stopped = ["in_use", "blocked"].includes(me.status);
     document.querySelectorAll("[data-open]").forEach(p => { p.hidden = stopped; });
     if (stopped) return show("home");
-    const rides = await ShuttlrDb.rides();
+    const [rides] = await Promise.all([ShuttlrDb.rides(), Account.recoveryBox()]);
     $("rides").replaceChildren(...(rides.length ? rides.map(r => {
       const li = el("li", ""), box = el("div", "");
       box.append(el("h3", r.event), el("p", `${r.people} ${r.people === "1" ? "person" : "people"} from ${r.from}`), el("p", "On the waiting list. We'll contact you when bookings open."));

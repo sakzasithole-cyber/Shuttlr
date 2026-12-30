@@ -13,7 +13,8 @@ alter table public.profiles add constraint profiles_status_check check (status i
 create table private.notices (
   id bigint generated always as identity primary key,
   user_id uuid not null references auth.users on delete cascade,
-  kind text not null check (kind in ('verified', 'blocked', 'restored', 'refused', 'help', 'review')), -- the last two go to Shuttlr
+  kind text not null check (kind in ('verified', 'blocked', 'restored', 'refused', 'help', 'review', 'recovery_added', 'recovered', 'app_removed')), -- help and review go to Shuttlr
+  send_to text, -- if it isn't their sign-in email
   created_at timestamptz not null default now(),
   tries smallint not null default 0,
   tried_at timestamptz,
@@ -40,8 +41,8 @@ create function private.next_notices() returns table (id bigint, kind text, emai
   with mine as (
     update private.notices n set tries = n.tries + 1, tried_at = now()
     where n.id in (select w.id from private.notices w where w.sent_at is null and w.tries < 10 and (w.tried_at is null or w.tried_at < now() - interval '10 minutes') order by w.id for update skip locked limit 20)
-    returning n.id, n.kind, n.user_id)
-  select m.id, m.kind, u.email::text, p.name, p.blocked_at + interval '30 days' from mine m join auth.users u on u.id = m.user_id join public.profiles p on p.id = m.user_id order by m.id
+    returning n.id, n.kind, n.user_id, n.send_to)
+  select m.id, m.kind, coalesce(m.send_to, u.email::text), p.name, p.blocked_at + interval '30 days' from mine m join auth.users u on u.id = m.user_id left join public.profiles p on p.id = m.user_id order by m.id
 $$;
 
 -- If the account holding a number gives it up or is deleted, the next one in line gets it
