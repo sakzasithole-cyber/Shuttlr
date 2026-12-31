@@ -56,8 +56,9 @@ const server = http.createServer((req, res) => {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await shot(page, "map-all.png");
     // A group zooms in, a single venue lists its events
     const pins = await page.locator(".pin").count(); await page.click('.pin[aria-label*="venues near"]'); assert.notEqual(await page.locator(".pin").count(), pins);
-    await page.fill("#find", "orlando"); assert.equal(await total(page), 1); await page.click(".pin");
-    assert.equal(await page.textContent("#list h2"), "Orlando Stadium, Soweto"); assert.deepEqual(await names(page), ["Orlando Pirates v Sundowns"]);
+    const orlando = events.filter(e => e.place === "Orlando Stadium, Soweto").map(e => e.name); assert.ok(orlando.length);
+    await page.fill("#find", "orlando"); assert.equal(await total(page), orlando.length); await page.click(".pin");
+    assert.equal(await page.textContent("#list h2"), "Orlando Stadium, Soweto"); assert.deepEqual(await names(page), orlando);
     assert.match(await page.getAttribute(".directions", "href"), /query=Orlando%20Stadium%2C%20Soweto$/);
     // Area and type filters work on the map, and it's the same map throughout
     await page.fill("#find", ""); await page.selectOption("#area", "Gauteng"); await page.click(".filters button:has-text('Sport')");

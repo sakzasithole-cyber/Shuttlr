@@ -45,7 +45,7 @@ This is optional. With a Google key, the Events tab in the app gets a **Map** bu
 
 The map finds a venue by looking up the event's `place` in `app/venues.json` (latitude, longitude, from OpenStreetMap). For a new venue, add it there with exactly the same wording. Events without one are listed under "Not on the map".
 
-Each event in `app/events.json` has a name, `start` and `end` dates (year-month-day), place, region, type, icon and official site (`https://` only). If there are no dates yet, leave them out and use `when`, e.g. "Usually early July". Events disappear the day after they end. Dates were last checked on 29 December 2026.
+Each event in `app/events.json` has a name, `start` and `end` dates (year-month-day), place, region, type, icon and official site (`https://` only). If there are no dates yet, leave them out and use `when`, e.g. "Usually early July". Events disappear the day after they end. Dates were last checked on 31 December 2026.
 
 Riders can add an event that isn't listed. It shows in the Riders tab with `NEW:` in front of the event, its place and its date.
 
