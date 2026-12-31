@@ -128,6 +128,8 @@ const server = http.createServer((req, res) => {
     assert.ok(through >= 57 && through <= 120); assert.equal(saves(), rowsBefore + through); // refused tries count too; more only if the minute turned over
     for (let i = 0; i < 3; i++) { for (const k in cache) if (k.startsWith("all")) delete cache[k]; for (let j = 0; j < 50; j++) post({ ...rider, email: `late${i}-${j}@example.com` }); }
     assert.equal(welcomes.length - sentBefore, 100); assert.equal(list.at(-1)[5], ""); cache = {};
+    { const m = mail.length; for (let i = 0; i < 8; i++) assert.equal(post({ ...rider, email: `one.box+${i}@gmail.com` }).ok, i < 5); assert.equal(list.filter(r => String(r[0]).includes("one.box")).length, 1, "one inbox, one welcome"); cache = {};
+      for (let i = 0; i < 14; i++) post({ type: "operator", company: "X\nY", name: "A", mobile: "1", email: `op${i}@example.com`, from: "F", vehicles: "1", seats: "1", licence: "Yes", border: "No", consent: true }); assert.equal(mail.length - m, 10); assert.equal(mail.at(-1)[1], "New Shuttlr operator registration"); assert.match(mail.at(-1)[2], /company: X Y\n/); cache = {}; }
     assert.equal(post({ ...rider, email: "a@x.co,b@y.co" }).ok, false); assert.equal(post({ ...rider, email: "a,b@y.co" }).ok, false);
 
     // Riders can add an event we don't have. Ones we do have never ask for more.

@@ -6,7 +6,7 @@ const http = require("http"), fs = require("fs"), path = require("path"), assert
 const root = path.join(__dirname, ".."), shots = process.env.SHOTS;
 const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 let signUps = true;
-const db = { companies: [], vehicles: [], drivers: [], profiles: [], ride_requests: [] }, codes = []; const welcomes = [], saves = []; let login = "thandi@example.com", spare = null, adding = null, asked = 0, idTrouble = ""; let mail = "unsent", emailDone = false, tickets = 0, ticketOk = true, pass = null, confirmed = false, reset = false, others = 0, factors = [], phoneOf = null, sent = null, smsDone = false, smsDown = false, smsCodes = true, down = false, n = 0;
+const db = { companies: [], vehicles: [], drivers: [], profiles: [], ride_requests: [] }, codes = []; const welcomes = [], saves = []; let newApp = false; let login = "thandi@example.com", spare = null, adding = null, asked = 0, idTrouble = ""; let mail = "unsent", emailDone = false, tickets = 0, ticketOk = true, pass = null, confirmed = false, reset = false, others = 0, factors = [], phoneOf = null, sent = null, smsDone = false, smsDown = false, smsCodes = true, down = false, n = 0;
 const user = () => ({ id: "11111111-1111-4111-8111-111111111111", aud: "authenticated", email: login, factors });
 const b64 = o => Buffer.from(JSON.stringify(o)).toString("base64url");
 const session = (aal, how = "otp") => ({ access_token: `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: user().id, aal, amr: [{ method: how, timestamp: 1 }], exp: Math.floor(Date.now() / 1000) + 3600, session_id: "s" })}.c2ln`, token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: "r" + n++, user: user() });
@@ -14,11 +14,11 @@ const session = (aal, how = "otp") => ({ access_token: `${b64({ alg: "HS256", ty
 const api = (req, url, body) => {
   if (down) return [500, { message: "down" }];
   const p = url.pathname, token = (req.headers.authorization || "").split(".")[1];
-  const claims = token && token !== "" ? JSON.parse(Buffer.from(token, "base64url")) : {}, aal = claims.aal, how = claims.amr?.[0].method, second = aal === "aal2" || smsDone || (emailDone && how === "otp");
+  const claims = token && token !== "" ? JSON.parse(Buffer.from(token, "base64url")) : {}, aal = claims.aal, how = claims.amr?.[0].method, second = (aal === "aal2" && !newApp) || smsDone || (emailDone && how === "otp");
   if (p === "/auth/v1/signup") { codes.push(body.email); if (pass === null) pass = body.password; return [200, user()]; }
   if (p === "/auth/v1/otp") { assert.equal(body.create_user, false); codes.push(body.email); return [200, {}]; }
-  if (p === "/rest/v1/rpc/start_email_step") return [200, how === "password" ? "ticket" + ++tickets : null];
-  if (p === "/rest/v1/rpc/finish_email_step") { const ok = ticketOk && how === "otp" && body.ticket === "ticket" + tickets; if (ok) emailDone = true; return [200, ok]; }
+  if (p === "/rest/v1/rpc/start_email_step") return [200, ["password", "totp"].includes(how) || aal === "aal2" ? "ticket" + ++tickets : null];
+  if (p === "/rest/v1/rpc/finish_email_step") { const ok = ticketOk && how === "otp" && body.ticket === "ticket" + tickets; if (ok) { emailDone = true; newApp = false; } return [200, ok]; }
   if (p === "/rest/v1/rpc/two_steps_done") return [200, second];
   if (p === "/rest/v1/rpc/save_details") {
     saves.push(body); const old = db.profiles[0];
@@ -53,8 +53,9 @@ const api = (req, url, body) => {
     const app = factors.some(f => f.status === "verified"), say = (state, more) => [200, { state, ...more }];
     if (body.act === "add") { if (body.password !== pass) return say("password"); if (body.email === login) return say("same"); adding = body.email; return say("sent"); }
     if (body.act === "added") { if (body.code !== "888888") return say("wrong"); spare = adding; return say("done"); }
-    if (body.act === "start") return say("sent");
-    if (body.act === "remove-app") { factors = []; return say("done"); }
+    if (body.act === "start") return say("sent", { ticket: "t1" });
+    if (body.act === "remove-app") { if (body.password !== pass) return say("password"); factors = []; return say("done"); }
+    if (body.ticket !== "t1") return say("wrong");
     if (!spare || body.email !== login || body.code !== "888888") return say("wrong");
     if (body.act === "check") return say("ok", { app });
     if (app && body.password !== pass) return say("password");
@@ -149,7 +150,9 @@ const server = http.createServer((req, res) => {
     await page.reload(); await see("Your company is approved."); await press("Sign out");
     await signIn(); await press("Use an authenticator app"); await see("Set up your authenticator app"); assert.match(await page.getAttribute("#lock-link", "href"), /^otpauth:/); await shot("3b-app");
     await page.reload(); await see("How do you want your code?"); await press("Use an authenticator app"); await see("Set up your authenticator app"); assert.equal(factors.length, 1, "one left after starting again");
-    await page.fill("#lock-code", "000000"); await press("Finish"); await see("didn't match"); await page.fill("#lock-code", "654321"); await press("Finish"); await see("Your company is approved.");
+    await page.fill("#lock-code", "000000"); await press("Finish"); await see("didn't match"); newApp = true; await page.fill("#lock-code", "654321"); await press("Finish");
+    // The account already has a company, so a new app counts only after the email step
+    await see("because this app is new"); await see("We've sent a code to"); await page.fill("#code", "123456"); await press("Continue"); await see("Your company is approved."); assert.equal(newApp, false);
     // With the app set up, they still get the choice
     await press("Sign out"); await signIn(); await see("How do you want your code?"); await press("Use an authenticator app"); await see("One more code"); assert.equal(factors.length, 1); await shot("7-second");
     await press("Get it another way"); await press("Email me a code"); await page.fill("#code", "123456"); await press("Continue"); await see("Your company is approved."); await press("Sign out");
@@ -162,7 +165,7 @@ const server = http.createServer((req, res) => {
     await page.fill("#prove-password", "nope nope"); await press("Continue"); await see("That password is wrong."); await page.fill("#prove-password", pass); await press("Continue"); await see("How do you want your code?"); assert.equal(login, "spare@example.com"); await see("spare@example.com");
     codes.length = 0; await press("Email me a code"); await see("We've sent a code to spare@example.com"); assert.deepEqual(codes, ["spare@example.com"]); await page.fill("#code", "123456"); await press("Continue"); await see("Your company is approved."); await see("Add a recovery email, so");
     // A lost app can be taken off, and a new one set up
-    { const was = factors; await press("Remove the app"); await press("Keep it"); await press("Remove the app"); await press("Yes, remove it"); await see("Your app is removed."); assert.equal(factors.length, 0); factors = was; }
+    { const was = factors; await press("Remove the app"); await press("Keep it"); await press("Remove the app"); await press("Yes, remove it"); await see("That password is wrong."); assert.notEqual(factors.length, 0); await page.fill("#recovery .app-row input", pass); await press("Yes, remove it"); await see("Your app is removed."); assert.equal(factors.length, 0); factors = was; }
     login = "thandi@example.com"; await page.reload(); await see("Your company is approved.");
     // Forgot password. A shuttle needs its app before it can set a new one.
     await press("Sign out"); await press("Forgot password?"); await page.fill("#forgot-email", "thandi@example.com"); await shot("8-forgot"); await press("Email me a code"); await see("If there's an account for");

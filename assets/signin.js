@@ -98,7 +98,7 @@ window.Account = (() => {
     </div>
     <div class="panel" id="recovery-step" data-step tabindex="-1" hidden>
       <h2>Your recovery email</h2>
-      <p class="note">Use a different inbox that only you can open. We'll send it a code to check it.</p>
+      <p class="note">Use a different inbox that only you can open. We'll send it a code to check it. It starts working after 3 days, and changing your password removes it.</p>
       <form novalidate>
         <div class="field"><label for="recovery-email">Recovery email</label><input id="recovery-email" name="email" type="email" autocomplete="off" maxlength="200" required></div>
         <div class="field"><label for="recovery-password">Your Shuttlr password</label><input id="recovery-password" name="password" type="password" autocomplete="current-password" maxlength="72" required></div>
@@ -206,7 +206,7 @@ window.Account = (() => {
   const formIn = id => $(id).querySelector("form");
 
   // What they typed in the register form, so they don't have to type it again
-  const typed = () => { try { return JSON.parse(sessionStorage.getItem("shuttlr-signup")) || {}; } catch { return {}; } };
+  const typed = () => { try { const t = JSON.parse(sessionStorage.getItem("shuttlr-signup")) || {}; return t.at < Date.now() - 36e5 ? {} : t; } catch { return {}; } };
 
   let db, enter, leave, other, user = null, email = "", password = "", resetting = false, factor = null;
   let joining = null, ticket = null, special = null, second = false, typedIn = false; // while the second step is a code by email
@@ -338,16 +338,16 @@ window.Account = (() => {
     return got;
   };
   onSend(formIn("lost-step"), "Sending…", async v => {
-    const old = v.email.toLowerCase(), send = () => recovery({ act: "start", email: old });
+    const old = v.email.toLowerCase(), send = async () => { pass = (await recovery({ act: "start", email: old })).ticket; };
+    let code = "", pass = "";
     await send();
-    let code = "";
     special = {
       sent: ["If ", el("b", old), " has a recovery email, we've sent a code there. Check your spam folder if it isn't there in a minute."],
       again: send,
-      code: async c => { const { app } = await recovery({ act: "check", email: old, code: c }); code = c; show(app ? "prove-step" : "new-step"); },
-      finish: async pass => {
-        email = (await recovery({ act: "finish", email: old, code, password: pass })).email; special = null; resetting = false;
-        await go(must(await db.auth.signInWithPassword({ email, password: pass })).user);
+      code: async c => { const { app } = await recovery({ act: "check", email: old, code: c, ticket: pass }); code = c; show(app ? "prove-step" : "new-step"); },
+      finish: async word => {
+        email = (await recovery({ act: "finish", email: old, code, ticket: pass, password: word })).email; special = null; resetting = false;
+        await go(must(await db.auth.signInWithPassword({ email, password: word })).user);
       }
     };
     askCode();
@@ -374,10 +374,11 @@ window.Account = (() => {
     box.replaceChildren(el("h2", "If you get locked out"), el("p", has ? `Your recovery email is ${has}.` : "Add a recovery email, so you can still get in if you lose this one."),
       button(has ? "Change it" : "Add a recovery email", has ? "add" : "btn light", () => { clear(); show("recovery-step"); }));
     if (shuttle && must(await db.auth.mfa.listFactors()).all.some(f => f.status === "verified")) {
-      const row = el("p", "Lost the phone with your authenticator app? "), ask = () => row.replaceChildren("Remove the app from your account? ", button("Yes, remove it", "add", async e => {
+      const row = el("p", "Lost the phone with your authenticator app? "), word = Object.assign(el("input"), { type: "password", autocomplete: "current-password", maxLength: 72, placeholder: "Your password" }), ask = () => { word.value = ""; word.setAttribute("aria-label", "Your password"); row.replaceChildren("Type your password to remove the app from your account. ", word, " ", button("Yes, remove it", "add", async e => {
         e.target.disabled = true;
-        try { await recovery({ act: "remove-app" }); row.replaceChildren("Your app is removed. You can set up a new one next time you sign in."); } catch (err) { out.textContent = why(err); e.target.disabled = false; }
-      }), " ", button("Keep it", "add", () => row.replaceChildren(first, start)));
+        out.textContent = "";
+        try { await recovery({ act: "remove-app", password: word.value }); word.value = ""; row.replaceChildren("Your app is removed. You can set up a new one next time you sign in."); } catch (err) { out.textContent = why(err); e.target.disabled = false; }
+      }), " ", button("Keep it", "add", () => { word.value = ""; row.replaceChildren(first, start); })); };
       const first = "Lost the phone with your authenticator app? ", start = button("Remove the app", "add", ask);
       row.className = "app-row"; row.append(start); box.append(row);
     }
@@ -398,6 +399,7 @@ window.Account = (() => {
   };
   const out = () => {
     user = factor = ticket = joining = special = null; resetting = second = false; clear();
+    try { sessionStorage.removeItem("shuttlr-signup"); } catch {} // the next person here mustn't see it
     $("who").hidden = true;
     document.querySelectorAll("form").forEach(f => f.reset());
     document.querySelectorAll(".sign-in").forEach(a => a.textContent = "Sign in");

@@ -13,6 +13,7 @@
       unsent: "We couldn't send the SMS. Try again, or pick another way.",
       number: "That number can't get our SMSes. Use a South African cellphone number.",
       wrong: "That code is wrong or has run out. Check it, or send a new one.",
+      email: "To add a cellphone number, sign in with a code by email first.",
       app: "This account uses an authenticator app. Use that, or get a code by email."
     }[state];
     if (plain) throw Object.assign(new Error(state), { plain });
@@ -152,7 +153,10 @@
   };
   if (typed().type === "operator") $("phone").value = typed().mobile;
   start(async () => {
-    if (!must(await db().rpc("two_steps_done"))) return choose();
+    if (!must(await db().rpc("two_steps_done"))) {
+      if (must(await db().auth.mfa.getAuthenticatorAssuranceLevel()).currentLevel !== "aal2") return choose();
+      await askEmail(); $("sent").prepend("One last check, because this app is new. "); return; // an app added with only the password doesn't count yet
+    }
     company = must(await db().from("companies").select().maybeSingle());
     await (company ? home() : editCompany());
   }, () => {

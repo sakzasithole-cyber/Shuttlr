@@ -6,7 +6,7 @@
   const button = (words, act, cls = "add") => { const b = el("button", words, cls); b.type = "button"; b.addEventListener("click", act); return b; };
   const day = d => new Date(d.length === 10 ? d + "T12:00" : d).toLocaleDateString("en-ZA", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Johannesburg" });
   const time = d => new Date(d).toLocaleString("en-ZA", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Johannesburg" });
-  const screens = ["busy", "sign-in", "code", "no", "view"];
+  const screens = ["busy", "sign-in", "code", "invite", "no", "view"];
   const show = id => { screens.forEach(s => { $(s).hidden = s !== id; }); $("tabs").hidden = id !== "view"; };
   const why = err => {
     console.error(err);
@@ -21,13 +21,16 @@
   const call = async (name, args) => must(await db.rpc(name, args));
 
   /* Getting in: password, then the app */
+  const forget = () => { $("key").textContent = ""; $("link").removeAttribute("href"); $("qr").removeAttribute("src"); }; // the app's secret
   const enter = async () => {
+    forget();
     const { session } = must(await db.auth.getSession());
     $("out").hidden = !session;
     if (!session) return show("sign-in");
     const state = await call("admin_state");
     if (state === "ok") { show("view"); return open(); }
     if (state === "no") { $("no-who").textContent = `You're signed in as ${session.user.email}.`; return show("no"); }
+    if (state === "invite") { $("invited").value = ""; return show("invite"); }
     const { all } = must(await db.auth.mfa.listFactors());
     if (state === "code") factor = all.find(f => f.factor_type === "totp" && f.status === "verified").id;
     else {
@@ -50,14 +53,19 @@
   };
   onSend("sign-in", async f => { const pass = f.password.value; must(await db.auth.signInWithPassword({ email: f.email.value.trim(), password: pass })); f.password.value = ""; await enter(); });
   onSend("code", async f => { must(await db.auth.mfa.challengeAndVerify({ factorId: factor, code: f.code.value.replace(/\s/g, "") })); await enter(); });
-  $("out").addEventListener("click", async () => { await db.auth.signOut({ scope: "local" }); $("view").replaceChildren(); $("key").textContent = ""; $("qr").removeAttribute("src"); location.hash = ""; await enter(); });
+  onSend("invite", async f => {
+    if (await call("admin_join", { p_code: f.code.value }) === "wrong") throw { code: "P0001", message: "That isn't the code. You get 5 tries." };
+    await enter();
+  });
+  $("out").addEventListener("click", async () => { await db.auth.signOut({ scope: "local" }); $("view").replaceChildren(); forget(); location.hash = ""; await enter(); });
 
   /* Making a change: always asks first */
   let doing = null;
-  const ask = (act, id, { title, text, yes, note, until }) => {
-    doing = { act, id, note, until };
+  const ask = (act, id, { title, text, yes, note, until, number, seen }) => {
+    doing = { act, id, note, until, number, seen };
     $("ask-title").textContent = title; $("ask-text").textContent = text; $("ask-yes").textContent = yes;
     $("until-box").hidden = !until; $("until").value = ""; $("until").min = new Date().toLocaleDateString("en-CA");
+    $("number-box").hidden = !number; $("number").value = "";
     $("note-box").hidden = !note; $("note").value = ""; $("note-box").firstElementChild.textContent = note || "";
     $("ask").querySelector(".status").textContent = ""; $("ask").showModal();
   };
@@ -66,9 +74,10 @@
     e.preventDefault();
     const out = $("ask").querySelector(".status"), b = $("ask-yes"); if (b.disabled) return;
     if (doing.until && !$("until").value) { out.textContent = "Choose a date."; return; }
+    if (doing.number && !/^\d{13}$/.test($("number").value.replace(/\s/g, ""))) { out.textContent = "Type the 13 numbers from their ID."; return; }
     if (doing.note && !$("note").value.trim()) { out.textContent = "Write a short note first."; return; }
     b.disabled = true; out.textContent = "";
-    try { await call("admin_do", { p_act: doing.act, p_id: doing.id, p_note: $("note").value.trim() || null, p_until: $("until").value || null }); $("ask").close(); await open(false); }
+    try { await call("admin_do", { p_act: doing.act, p_id: doing.id, p_note: $("note").value.trim() || null, p_until: $("until").value || null, ...(doing.seen && { p_seen: doing.seen }), ...(doing.number && { p_id_number: $("number").value.replace(/\s/g, "") }) }); $("number").value = ""; $("ask").close(); await open(false); }
     catch (err) { out.textContent = why(err); if (err.code === "42501") $("ask").close(); }
     b.disabled = false;
   });
@@ -91,7 +100,7 @@
       act("Let them back in", "let_back", { title: "Let them back in?", text: `${name} will have to give their own ID number. They'll get an email.`, yes: "Let them back in", note: "Why? This goes in the history" });
       if (!p.review_refused_at) act("Keep blocked for good", "keep_blocked", { title: "Block for good?", text: `${name} will get an email saying the account is permanently blocked.`, yes: "Block for good", note: "Why? This goes in the history" });
     }
-    if (["unverified", "in_use"].includes(p.status) && p.has_id) act("Mark as verified", "verify", { title: "Mark as verified?", text: `Only do this once you've checked that ${name}'s ID is real and matches their face. They'll get an email.${p.same_id ? " Any other account with this ID number that isn't verified will be blocked." : ""}`, yes: "Yes, they're verified", note: "How did you check? Don't type the ID number" });
+    if (["unverified", "in_use"].includes(p.status) && p.has_id) act("Mark as verified", "verify", { title: "Mark as verified?", text: `Only do this once you've checked that ${name}'s ID is real and matches their face. They'll get an email.${p.same_id ? " Any other account with this ID number that isn't verified will be blocked." : ""}`, yes: "Yes, they're verified", number: true, note: "How did you check? Don't type the ID number here" });
     if (["unverified", "live"].includes(p.status)) act("Pause", "pause", { title: "Pause this account?", text: `${name} won't be able to ask for rides until you unpause it.`, yes: "Pause", note: "Why? This goes in the history" });
     if (p.status === "paused") act("Unpause", "unpause", { title: "Unpause this account?", text: `${name} can use Shuttlr again.`, yes: "Unpause", note: "Why? This goes in the history" });
     if (acts.children.length) c.append(acts);
@@ -101,13 +110,13 @@
   const shuttle = s => {
     const c = el("article", "", "card", el("div", "", "top", el("h3", s.name), tag(s.status)), el("p", `${s.contact_name}, ${s.area}. Joined ${day(s.created_at)}.`), contact(s.email, s.mobile));
     const acts = el("div", "", "acts");
-    if (s.status !== "approved") acts.append(button("Approve company", () => ask("company_approve", s.id, { title: "Approve this company?", text: `Only do this once you've checked ${s.name}'s registration, permits and insurance.`, yes: "Approve" })));
+    if (s.status !== "approved") acts.append(button("Approve company", () => ask("company_approve", s.id, { title: "Approve this company?", text: `Only do this once you've checked ${s.name}'s registration, permits and insurance.`, yes: "Approve", seen: s.name })));
     if (s.status !== "paused") acts.append(button("Pause company", () => ask("company_pause", s.id, { title: "Pause this company?", text: `${s.name} will see that it's paused.`, yes: "Pause" })));
     c.append(acts);
     const part = (kind, x, name, more) => {
       const old = x.until && x.until < new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Johannesburg" }), row = el("div", "", "part", el("div", "", "top", el("b", name), old && x.status === "approved" ? el("span", "Documents ran out", "tag stop") : tag(x.status)));
       const words = [more, x.until && x.status === "approved" ? `${old ? "Ran out" : "Documents valid until"} ${day(x.until)}` : ""].filter(Boolean).join(". "); if (words) row.append(el("p", words));
-      const a = el("div", "", "acts", button(x.status === "approved" ? "Change the date" : "Approve", () => ask(kind + "_approve", x.id, { title: `Approve ${name}?`, text: kind === "vehicle" ? "Check the licence disc, roadworthy, operating licence and insurance." : "Check the driver's licence, professional driving permit and police clearance.", yes: "Approve", until: true })));
+      const a = el("div", "", "acts", button(x.status === "approved" ? "Change the date" : "Approve", () => ask(kind + "_approve", x.id, { title: `Approve ${name}?`, text: kind === "vehicle" ? "Check the licence disc, roadworthy, operating licence and insurance." : "Check the driver's licence, professional driving permit and police clearance.", yes: "Approve", until: true, seen: kind === "vehicle" ? [x.plate, x.make, x.seats].join("|") : x.name })));
       if (x.status !== "paused") a.append(button("Pause", () => ask(kind + "_pause", x.id, { title: `Pause ${name}?`, text: "The company will see that it's paused.", yes: "Pause" })));
       row.append(a); return row;
     };
@@ -152,7 +161,7 @@
     },
     analytics: async () => Analytics(await call("admin_stats"), await call("admin_rides"), el),
     history: async () => {
-      const did = { verify: "Marked as verified", pause: "Paused", unpause: "Unpaused", let_back: "Let back in", keep_blocked: "Blocked for good", company_approve: "Approved company", company_pause: "Paused company", vehicle_approve: "Approved vehicle", vehicle_pause: "Paused vehicle", driver_approve: "Approved driver", driver_pause: "Paused driver" }, rows = await call("admin_history");
+      const did = { joined: "Became an admin", verify: "Marked as verified", pause: "Paused", unpause: "Unpaused", let_back: "Let back in", keep_blocked: "Blocked for good", company_approve: "Approved company", company_pause: "Paused company", vehicle_approve: "Approved vehicle", vehicle_pause: "Paused vehicle", driver_approve: "Approved driver", driver_pause: "Paused driver" }, rows = await call("admin_history");
       return [el("h1", "History"), ...(rows.length ? rows.map(r => el("article", "", "card", el("h3", `${did[r.act] || r.act}: ${r.about}`), ...(r.note ? [el("p", r.note)] : []), el("p", `${time(r.at)}, by ${r.admin_email}`))) : [el("p", "Every change you make here will be listed.", "calm")])];
     }
   };

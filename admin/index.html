@@ -53,6 +53,16 @@
     </form>
   </section>
 
+  <section class="panel narrow" id="invite" hidden>
+    <h1>Your invitation code</h1>
+    <p>Type in the code you were given when you were made an admin.</p>
+    <form novalidate>
+      <div class="field"><label for="invited">Invitation code</label><input id="invited" name="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" required></div>
+      <p class="status" role="alert"></p>
+      <button class="btn" type="submit">Continue</button>
+    </form>
+  </section>
+
   <section class="panel narrow" id="no" hidden>
     <h1>This account can't open the admin page</h1>
     <p id="no-who"></p>
@@ -65,6 +75,7 @@
     <h2 id="ask-title"></h2>
     <p id="ask-text"></p>
     <div class="field" id="until-box"><label for="until">When does the first document run out?</label><input id="until" type="date"></div>
+    <div class="field" id="number-box"><label for="number">ID number, as it is on the ID you checked</label><input id="number" inputmode="numeric" autocomplete="off" maxlength="20"></div>
     <div class="field" id="note-box"><label for="note">Note</label><textarea id="note" rows="3" maxlength="500"></textarea></div>
     <p class="status" role="alert"></p>
     <button class="btn" type="submit" id="ask-yes"></button>
