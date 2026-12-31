@@ -54,10 +54,11 @@
 
   /* Making a change: always asks first */
   let doing = null;
-  const ask = (act, id, { title, text, yes, note, until }) => {
-    doing = { act, id, note, until };
+  const ask = (act, id, { title, text, yes, note, until, number }) => {
+    doing = { act, id, note, until, number };
     $("ask-title").textContent = title; $("ask-text").textContent = text; $("ask-yes").textContent = yes;
     $("until-box").hidden = !until; $("until").value = ""; $("until").min = new Date().toLocaleDateString("en-CA");
+    $("number-box").hidden = !number; $("number").value = "";
     $("note-box").hidden = !note; $("note").value = ""; $("note-box").firstElementChild.textContent = note || "";
     $("ask").querySelector(".status").textContent = ""; $("ask").showModal();
   };
@@ -66,9 +67,10 @@
     e.preventDefault();
     const out = $("ask").querySelector(".status"), b = $("ask-yes"); if (b.disabled) return;
     if (doing.until && !$("until").value) { out.textContent = "Choose a date."; return; }
+    if (doing.number && !/^\d{13}$/.test($("number").value.replace(/\s/g, ""))) { out.textContent = "Type the 13 numbers from their ID."; return; }
     if (doing.note && !$("note").value.trim()) { out.textContent = "Write a short note first."; return; }
     b.disabled = true; out.textContent = "";
-    try { await call("admin_do", { p_act: doing.act, p_id: doing.id, p_note: $("note").value.trim() || null, p_until: $("until").value || null }); $("ask").close(); await open(false); }
+    try { await call("admin_do", { p_act: doing.act, p_id: doing.id, p_note: $("note").value.trim() || null, p_until: $("until").value || null, ...(doing.number && { p_id_number: $("number").value.replace(/\s/g, "") }) }); $("number").value = ""; $("ask").close(); await open(false); }
     catch (err) { out.textContent = why(err); if (err.code === "42501") $("ask").close(); }
     b.disabled = false;
   });
@@ -91,7 +93,7 @@
       act("Let them back in", "let_back", { title: "Let them back in?", text: `${name} will have to give their own ID number. They'll get an email.`, yes: "Let them back in", note: "Why? This goes in the history" });
       if (!p.review_refused_at) act("Keep blocked for good", "keep_blocked", { title: "Block for good?", text: `${name} will get an email saying the account is permanently blocked.`, yes: "Block for good", note: "Why? This goes in the history" });
     }
-    if (["unverified", "in_use"].includes(p.status) && p.has_id) act("Mark as verified", "verify", { title: "Mark as verified?", text: `Only do this once you've checked that ${name}'s ID is real and matches their face. They'll get an email.${p.same_id ? " Any other account with this ID number that isn't verified will be blocked." : ""}`, yes: "Yes, they're verified", note: "How did you check? Don't type the ID number" });
+    if (["unverified", "in_use"].includes(p.status) && p.has_id) act("Mark as verified", "verify", { title: "Mark as verified?", text: `Only do this once you've checked that ${name}'s ID is real and matches their face. They'll get an email.${p.same_id ? " Any other account with this ID number that isn't verified will be blocked." : ""}`, yes: "Yes, they're verified", number: true, note: "How did you check? Don't type the ID number here" });
     if (["unverified", "live"].includes(p.status)) act("Pause", "pause", { title: "Pause this account?", text: `${name} won't be able to ask for rides until you unpause it.`, yes: "Pause", note: "Why? This goes in the history" });
     if (p.status === "paused") act("Unpause", "unpause", { title: "Unpause this account?", text: `${name} can use Shuttlr again.`, yes: "Unpause", note: "Why? This goes in the history" });
     if (acts.children.length) c.append(acts);

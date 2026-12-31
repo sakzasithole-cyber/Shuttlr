@@ -98,7 +98,7 @@ window.Account = (() => {
     </div>
     <div class="panel" id="recovery-step" data-step tabindex="-1" hidden>
       <h2>Your recovery email</h2>
-      <p class="note">Use a different inbox that only you can open. We'll send it a code to check it.</p>
+      <p class="note">Use a different inbox that only you can open. We'll send it a code to check it. It starts working after 3 days, and changing your password removes it.</p>
       <form novalidate>
         <div class="field"><label for="recovery-email">Recovery email</label><input id="recovery-email" name="email" type="email" autocomplete="off" maxlength="200" required></div>
         <div class="field"><label for="recovery-password">Your Shuttlr password</label><input id="recovery-password" name="password" type="password" autocomplete="current-password" maxlength="72" required></div>

@@ -152,7 +152,10 @@
   };
   if (typed().type === "operator") $("phone").value = typed().mobile;
   start(async () => {
-    if (!must(await db().rpc("two_steps_done"))) return choose();
+    if (!must(await db().rpc("two_steps_done"))) {
+      if (must(await db().auth.mfa.getAuthenticatorAssuranceLevel()).currentLevel !== "aal2") return choose();
+      await askEmail(); $("sent").prepend("One last check, because this app is new. "); return; // an app added with only the password doesn't count yet
+    }
     company = must(await db().from("companies").select().maybeSingle());
     await (company ? home() : editCompany());
   }, () => {
