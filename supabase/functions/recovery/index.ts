@@ -113,11 +113,14 @@ Deno.serve(async (req) => {
     }
     if (act === "remove-app") {
       if (!me.both) return reply("signed-out");
-      for (const { id } of await sql`select id from auth.mfa_factors where user_id = ${me.id}::uuid`) {
+      // The admin page depends on the app, so an admin's can't be removed here
+      if ((await sql`select 1 from private.admins where user_id = ${me.id}::uuid`).length) return reply("error");
+      const apps = await sql`select id, status from auth.mfa_factors where user_id = ${me.id}::uuid`;
+      for (const { id } of apps) {
         const res = await admin("DELETE", `users/${me.id}/factors/${id}`);
         if (!res.ok) throw new Error(`Couldn't remove the app: ${res.status}`);
       }
-      await sql`insert into private.notices (user_id, kind) values (${me.id}::uuid, 'app_removed')`;
+      if (apps.some((f) => f.status === "verified")) await sql`insert into private.notices (user_id, kind) values (${me.id}::uuid, 'app_removed')`;
       return reply("done");
     }
     return reply("error");
