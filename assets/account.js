@@ -92,16 +92,16 @@
   const day = d => new Date(d + "T12:00").toLocaleDateString("en-ZA", { day: "numeric", month: "long", year: "numeric" });
   const standing = x => {
     if (x.status === "paused") return ["Paused. Contact us to sort it out.", "bad"];
-    if (x.status !== "approved") return ["Waiting for our safety check", ""];
+    if (x.status !== "approved") return ["photo" in x && !x.photo ? "Take their picture so we can check them" : "Waiting for our safety check", ""];
     const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Johannesburg" });
     return x.checked_until < today ? [`Documents ran out on ${day(x.checked_until)}`, "bad"] : [`Approved until ${day(x.checked_until)}`, "ok"];
   };
   const lists = {
     vehicles: { none: "No vehicles yet.", top: v => el("span", v.plate, "plate"), more: v => `${v.make}, ${v.seats} seat${v.seats === 1 ? "" : "s"}`, name: v => v.plate },
-    drivers: { none: "No drivers yet.", top: d => el("h3", d.name), name: d => d.name }
+    drivers: { none: "No drivers yet.", top: d => el("h3", d.name), name: d => d.name, photo: true }
   };
   const draw = async table => {
-    const { none, top, more, name } = lists[table], box = $(table), ul = box.querySelector(".fleet");
+    const { none, top, more, name, photo } = lists[table], box = $(table), ul = box.querySelector(".fleet");
     const rows = must(await db().from(table).select().order("created_at"));
     ul.replaceChildren(...rows.map(row => {
       const li = el("li", ""), info = el("div", ""), act = el("div", "", "sure");
@@ -115,7 +115,16 @@
         try { must(await db().from(table).delete().eq("id", row.id)); await draw(table); }
         catch (err) { start(); box.querySelector("[data-list]").textContent = why(err); }
       };
-      start(); li.append(info, act);
+      start();
+      if (photo) {
+        li.className = "person"; li.append(Photo.face(row.photo, name(row)));
+        if (row.status !== "paused") info.append(button(row.photo ? "Change picture" : "Take picture", () => Photo.take({
+          title: `Take ${name(row)}'s picture`, side: "environment", problem: why,
+          words: "Passengers see it so they know who's fetching them. Get their whole face in the circle, with no hat or sunglasses." + (row.status === "approved" ? " We'll need to check this driver again." : ""),
+          save: async taken => { must(await db().from(table).update({ photo: taken }).eq("id", row.id).select("id").single()); await draw(table); }
+        }), `${row.photo ? "Change" : "Take"} ${name(row)}'s picture`));
+      }
+      li.append(info, act);
       return li;
     }));
     if (!rows.length) ul.append(el("li", none, "none"));
@@ -160,7 +169,7 @@
     company = must(await db().from("companies").select().maybeSingle());
     await (company ? home() : editCompany());
   }, () => {
-    company = factor = number = null;
+    company = factor = number = null; Photo.shut();
     $("sign").hidden = true;
     document.querySelectorAll(".fleet, #details, #key").forEach(x => x.replaceChildren());
     $("lock-link").removeAttribute("href"); $("qr").removeAttribute("src");

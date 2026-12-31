@@ -31,6 +31,16 @@
     try { me = must(await Account.db().rpc("ask_for_help")); await home(); } catch (err) { $("help-status").textContent = Account.why(err); }
     $("help").disabled = false;
   });
+  /* Their picture */
+  const drawPhoto = () => {
+    const b = el("button", me.photo ? "Change my picture" : "Take my picture", "add"), words = el("div", ""); b.type = "button";
+    words.append(el("p", me.photo ? "Your driver will use this to find you." : "Add your picture so your driver can find you. You'll need one before your first booking."), b);
+    b.addEventListener("click", () => Photo.take({
+      title: "Take your picture", words: "Look at the camera, with your whole face in the circle. No hat or sunglasses.", side: "user", problem: Account.why,
+      save: async photo => { me = must(await Account.db().from("profiles").update({ photo }).eq("id", me.id).select().single()); drawPhoto(); $("photo").querySelector("button").focus(); }
+    }));
+    $("photo").replaceChildren(Photo.face(me.photo, "you"), words);
+  };
   /* What the top of the account says, and the button if they can ask us for something */
   const state = () => {
     const last = new Date(Date.parse(me.blocked_at) + 30 * 864e5);
@@ -49,6 +59,7 @@
   const home = async () => {
     $("hello").textContent = "Hi, " + me.name.trim().split(/\s+/)[0];
     $("details").replaceChildren(...[["Name", `${me.name} ${me.surname}`], ["Phone", me.mobile], ["ID number", "Saved"]].map(([k, v]) => { const d = el("div", ""); d.append(el("dt", k), el("dd", v)); return d; }));
+    drawPhoto();
     const [title, words, help] = state();
     $("verify-title").textContent = title; $("verify-text").textContent = words; $("get-verified").hidden = me.status !== "unverified";
     $("help").hidden = !help; $("help").textContent = help || ""; $("help-status").textContent = ""; $("fix-id").hidden = me.status !== "in_use";
@@ -71,5 +82,5 @@
     if (j && !whole()) try { await save(j); } catch (err) { edit(); for (const k in j) $(k).value = j[k]; formIn("details-step").querySelector(".status").textContent = Account.why(err); return; }
     await (whole() ? home() : edit());
     if (whole() && me.status === "unverified" && location.hash === "#verify") $("get-verified").click();
-  }, () => { me = null; $("hello").textContent = "Your account"; $("rides").replaceChildren(); $("details").replaceChildren(); });
+  }, () => { me = null; Photo.shut(); $("photo").replaceChildren(); $("hello").textContent = "Your account"; $("rides").replaceChildren(); $("details").replaceChildren(); });
 })();

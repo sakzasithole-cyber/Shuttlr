@@ -79,7 +79,7 @@ const api = (req, url, body) => {
   if (req.method === "POST") {
     if (body.plate) body.plate = body.plate.toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (rows.some(r => body.plate && r.plate === body.plate)) return [409, { code: "23505", message: "duplicate key" }];
-    rows.push(out = { id: "row" + n++, status: "pending", checked_until: null, ...body }); out = [out];
+    rows.push(out = { id: "row" + n++, status: "pending", checked_until: null, ...(t[1] === "drivers" && { photo: null }), ...body }); out = [out];
   }
   if (req.method === "PATCH") { out = t[1] === "profiles" ? rows : rows.filter(r => r.id === id); out.forEach(r => Object.assign(r, body)); }
   if (req.method === "DELETE") { db[t[1]] = rows.filter(r => r.id !== id); return [204]; }
@@ -102,6 +102,17 @@ const server = http.createServer((req, res) => {
   const base = "http://localhost:" + server.address().port, browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: shots ? 2 : 1 }), errors = [];
+    // A drawn face instead of a camera. window.camera can be set to an error name.
+    await page.addInitScript(() => {
+      window.lenses = []; window.tracks = [];
+      Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia: async ({ video, audio }) => {
+        if (audio) throw new Error("no sound wanted"); lenses.push(video.facingMode); if (window.camera) throw new DOMException("no", window.camera);
+        const c = Object.assign(document.createElement("canvas"), { width: 640, height: 480 }), g = c.getContext("2d"), dot = (x, y, a, b, f) => { g.fillStyle = f; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill(); };
+        const draw = () => { g.fillStyle = "#9cc4d8"; g.fillRect(0, 0, 640, 480); dot(320, 500, 170, 130, "#d9442b"); g.fillStyle = "#7a4a2d"; g.fillRect(280, 300, 80, 90); dot(320, 165, 112, 100, "#17191c"); dot(320, 220, 95, 120, "#8d5836"); dot(283, 210, 11, 11, "#17191c"); dot(357, 210, 11, 11, "#17191c"); g.lineWidth = 7; g.strokeStyle = "#fff"; g.beginPath(); g.arc(320, 245, 42, .4, 2.75); g.stroke(); };
+        draw(); setInterval(draw, 50); const s = c.captureStream(20); tracks.push(...s.getTracks()); return s;
+      } } });
+    });
+    const snap = async () => { await page.locator(".camera .btn:enabled").waitFor(); await press("Take picture"); await see("Take it again"); };
     page.setDefaultTimeout(6000); page.on("pageerror", e => errors.push(e.message));
     const see = t => page.getByText(t).first().waitFor({ timeout: 5000 }).catch(() => { throw new Error("Not on screen: " + t); });
     const press = name => page.getByRole("button", { name, exact: true }).click();
@@ -127,6 +138,11 @@ const server = http.createServer((req, res) => {
     await press("Add vehicle"); await see("Enter a whole number from 1 to 80."); await page.fill("#seats", "14"); await press("Add vehicle"); await see("AB12CDGP"); await see("Toyota <b>Quantum</b>, 14 seats");
     await press("Add a vehicle"); await page.fill("#plate", "AB12CDGP"); await page.fill("#make", "x"); await page.fill("#seats", "4"); await press("Add vehicle"); await see("already added"); await page.click("#vehicles [data-close]");
     for (const d of ["Sipho D", "Lerato K"]) { await press("Add a driver"); await page.fill("#driver", d); await press("Add driver"); await see(d); }
+    // The driver's picture, taken by the company
+    await see("Take their picture so we can check them"); await press("Take Sipho D's picture"); assert.equal(await page.evaluate(() => lenses.at(-1)), "environment"); await page.locator(".camera .btn:enabled").waitFor();
+    await press("Switch camera"); await page.locator(".camera .btn:enabled").waitFor(); assert.equal(await page.evaluate(() => lenses.at(-1)), "user"); await page.keyboard.press("Escape"); await page.locator(".camera").waitFor({ state: "detached" });
+    assert(await page.evaluate(() => tracks.length === 2 && tracks.every(t => t.readyState === "ended")), "the camera is off"); assert(!db.drivers[0].photo);
+    await press("Take Sipho D's picture"); await snap(); await press("Use this one"); await page.getByAltText("Picture of Sipho D").waitFor(); assert.match(db.drivers[0].photo, /^\/9j\/[A-Za-z0-9+/]+={0,2}$/); assert(db.drivers[0].photo.length < 80000); assert(!db.drivers[1].photo); await see("Waiting for our safety check");
     db.companies[0].status = "approved"; db.vehicles[0].make = "Toyota Quantum"; Object.assign(db.vehicles[0], { status: "approved", checked_until: "2099-08-31" });
     db.vehicles.push({ ...db.vehicles[0], id: "v2", plate: "FJ88TKGP", make: "Mercedes Sprinter", seats: 22, checked_until: "2020-01-31" });
     await page.reload(); await see("Your company is approved."); await see("Approved until 31 August 2099"); await see("Documents ran out on 31 January 2020"); await see("Waiting for our safety check"); await shot("5-home");
@@ -209,6 +225,11 @@ const server = http.createServer((req, res) => {
     await page.fill("#name", "Thandi"); await page.fill("#surname", "Mokoena"); await page.fill("#mobile", "082 123 4567"); await page.fill("#id", good); await press("Save"); await see("Hi, Thandi");
     assert.deepEqual(db.ride_requests.map(r => r.event), ["Older one", "Soweto Derby"]); assert.equal(await page.evaluate(() => localStorage.getItem("shuttlr-rides")), "[]");
     await page.reload(); await see("Hi, Thandi"); assert.equal(db.ride_requests.length, 2, "moved once");
+    // Their own picture
+    { const mine = db.profiles[0]; await page.goto(base + "/app/account/"); await see("Add your picture so your driver can find you."); await shot("13-picture-none");
+      await page.evaluate(() => { window.camera = "NotAllowedError"; }); await press("Take my picture"); await see("We can't use your camera yet."); await page.evaluate(() => { window.camera = ""; }); await press("Try again"); await page.locator(".camera .btn:enabled").waitFor(); assert.equal(await page.evaluate(() => lenses.at(-1)), "user");
+      if (shots) await page.screenshot({ path: `${shots}/14-camera.png` }); await snap(); assert(!mine.photo); await press("Take it again"); await snap(); if (shots) await page.screenshot({ path: `${shots}/15-taken.png` });
+      down = true; await press("Use this one"); await see("That didn't work"); down = false; assert(!mine.photo); await press("Use this one"); await see("Change my picture"); await page.getByAltText("Picture of you").waitFor(); assert(mine.photo); assert(await page.evaluate(() => tracks.every(t => t.readyState === "ended"))); await shot("16-picture"); }
     await press("Change my details"); assert.equal(await page.inputValue("#id"), ""); await page.fill("#surname", "Dube"); await press("Save"); await see("Thandi Dube"); assert.equal(saves.at(-1).p_id, null);
     // Someone else has this ID number: get help or fix it, and nothing else until then
     Object.assign(db.profiles[0], { status: "in_use" }); await page.goto(base + "/app/#rides"); await see("already in use"); await page.click("#verify"); await see("This ID number is already in use"); assert(!(await page.isVisible("#get-verified")) && !(await page.isVisible("#rides"))); await shot("9-in-use");

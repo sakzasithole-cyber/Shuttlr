@@ -87,10 +87,12 @@
   const link = (href, words) => Object.assign(el("a", words), { href });
   const contact = (email, mobile) => el("p", "", "", link("mailto:" + email, email), ...(mobile ? [", ", link("tel:" + mobile, mobile)] : []));
 
+  const face = (photo, name) => photo ? [Object.assign(el("img", "", "face"), { src: "data:image/jpeg;base64," + photo, alt: "Picture of " + name, width: 120, height: 120 })] : [];
+
   const person = p => {
     const acts = el("div", "", "acts"), name = [p.name, p.surname].filter(Boolean).join(" ") || p.email;
     const act = (words, code, options) => acts.append(button(words, () => ask(code, p.id, options)));
-    const c = el("article", "", "card", el("div", "", "top", el("h3", name), tag(p.status)), contact(p.email, p.mobile),
+    const c = el("article", "", "card", el("div", "", "top", el("h3", name), tag(p.status)), ...face(p.photo, name), contact(p.email, p.mobile),
       el("p", `Joined ${day(p.joined)}. ${p.rides} ride request${p.rides === 1 ? "" : "s"}. ${p.has_id ? "ID number saved." : "No ID number yet."}`));
     for (const o of p.same_id || []) c.append(el("p", `Same ID number: ${o.email} (${tags[o.status][0].toLowerCase()})`));
     if (p.status === "in_use" && p.help_asked_at) c.append(el("p", `Asked for a verification check on ${day(p.help_asked_at)}.`));
@@ -115,8 +117,8 @@
     c.append(acts);
     const part = (kind, x, name, more) => {
       const old = x.until && x.until < new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Johannesburg" }), row = el("div", "", "part", el("div", "", "top", el("b", name), old && x.status === "approved" ? el("span", "Documents ran out", "tag stop") : tag(x.status)));
-      const words = [more, x.until && x.status === "approved" ? `${old ? "Ran out" : "Documents valid until"} ${day(x.until)}` : ""].filter(Boolean).join(". "); if (words) row.append(el("p", words));
-      const a = el("div", "", "acts", button(x.status === "approved" ? "Change the date" : "Approve", () => ask(kind + "_approve", x.id, { title: `Approve ${name}?`, text: kind === "vehicle" ? "Check the licence disc, roadworthy, operating licence and insurance." : "Check the driver's licence, professional driving permit and police clearance.", yes: "Approve", until: true, seen: kind === "vehicle" ? [x.plate, x.make, x.seats].join("|") : x.name })));
+      const words = [more, x.until && x.status === "approved" ? `${old ? "Ran out" : "Documents valid until"} ${day(x.until)}` : ""].filter(Boolean).join(". "); if (words) row.append(el("p", words)); if (kind === "driver") row.append(...(x.photo ? face(x.photo, name) : [el("p", "No picture yet, so they can't be approved.")]));
+      const a = el("div", "", "acts", ...(kind === "driver" && !x.photo ? [] : [button(x.status === "approved" ? "Change the date" : "Approve", () => ask(kind + "_approve", x.id, { title: `Approve ${name}?`, text: kind === "vehicle" ? "Check the licence disc, roadworthy, operating licence and insurance." : "Check that the picture matches the driver's licence, and check the professional driving permit and police clearance.", yes: "Approve", until: true, seen: kind === "vehicle" ? [x.plate, x.make, x.seats].join("|") : x.seen }))]));
       if (x.status !== "paused") a.append(button("Pause", () => ask(kind + "_pause", x.id, { title: `Pause ${name}?`, text: "The company will see that it's paused.", yes: "Pause" })));
       row.append(a); return row;
     };

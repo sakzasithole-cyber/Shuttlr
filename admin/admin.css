@@ -27,3 +27,4 @@ body.admin { background: #f1f1ef; padding: 0; } .admin [hidden] { display: none 
   .find { grid-template-columns: minmax(0, 460px) 230px; } .list, #view[data-at=rides], #view[data-at=history] { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; } #view[data-at=rides] > h1, #view[data-at=history] > h1, .list > .calm, .list > .more { grid-column: 1 / -1; } .list .card, #view .card { margin: 0; }
   .sums { grid-template-columns: repeat(3, 1fr); } .nums { grid-template-columns: repeat(5, 1fr); } .grid { grid-template-columns: 1fr 1fr; } .grid .wide { grid-column: 1 / -1; }
 }
+.card .face { display: block; width: 120px; height: 120px; border-radius: 6px; object-fit: cover; margin: 10px 0; }
