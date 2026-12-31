@@ -37,13 +37,19 @@ const sendCode = async (to: string, code: string, why: string) => {
   });
   if (!res.ok) throw new Error(`ZeptoMail said ${res.status}: ${(await res.text()).slice(0, 300)}`);
 };
-const newCode = () => {
-  const n = new Uint32Array(1);
-  do crypto.getRandomValues(n); while (n[0] >= 4_294_000_000); // so every code is as likely
-  return String(n[0] % 1_000_000).padStart(6, "0");
+const newCode = (digits = 6) => {
+  const n = new Uint32Array(1), most = 10 ** digits;
+  do crypto.getRandomValues(n); while (n[0] >= Math.floor(2 ** 32 / most) * most); // so every code is as likely
+  return String(n[0] % most).padStart(digits, "0");
 };
 const isEmail = (v: unknown): v is string => typeof v === "string" && v.length <= 200 && /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/.test(v);
-const isCode = (v: unknown): v is string => typeof v === "string" && /^\d{6}$/.test(v);
+const isCode = (v: unknown): v is string => typeof v === "string" && /^\d{6}(\d\d)?$/.test(v);
+const isTicket = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(v);
+/** Who's asking, scrambled, so one person can't ask for everyone's codes */
+const asker = async (req: Request) => {
+  const from = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "";
+  return from ? new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret + from))) : null;
+};
 
 /** Whoever is signed in. An account with a company or an authenticator app must have done both steps. */
 const signedIn = async (req: Request) => {
@@ -62,25 +68,28 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers });
   if (req.method !== "POST") return reply("error");
   try {
-    const input = await req.json().catch(() => ({})), { act, email, code, password } = input ?? {};
+    const input = await req.json().catch(() => ({})), { act, email, code, password, ticket } = input ?? {};
 
     // Getting back in, for someone who isn't signed in
     if (act === "start") {
       if (!isEmail(email)) return reply("error");
-      const made = newCode();
-      const [{ state, send_to }] = await sql`select * from private.start_recovery(${email}, ${made})`;
-      // The answer is the same, and just as quick, whether or not there's an account or a recovery email
-      if (state === "send") EdgeRuntime.waitUntil(sendCode(send_to, made, "Use this code to get back into your Shuttlr account:").catch(console.error));
-      return reply("sent");
+      // The answer is the same, and just as quick, whether or not there's an account or a recovery email.
+      // The ticket ties the code to this browser. The code is longer, because anyone can ask for one.
+      const made = newCode(8), pass = crypto.randomUUID(), who = await asker(req);
+      EdgeRuntime.waitUntil((async () => {
+        const [{ state, send_to }] = await sql`select * from private.start_recovery(${email}, ${made}, ${pass}::uuid, ${who}::bytea)`;
+        if (state === "send") await sendCode(send_to, made, "Use this code to get back into your Shuttlr account:");
+      })().catch(console.error));
+      return reply("sent", { ticket: pass });
     }
     if (act === "check" || act === "finish") {
-      if (!isEmail(email) || !isCode(code)) return reply("wrong");
-      const [found] = await sql`select * from private.check_recovery(${email}, ${code})`;
+      if (!isEmail(email) || !isCode(code) || !isTicket(ticket)) return reply("wrong");
+      const [found] = await sql`select * from private.check_recovery(${email}, ${code}, ${ticket}::uuid)`;
       if (!found?.user_id) return reply("wrong");
       if (act === "check") return reply("ok", { app: found.has_app });
       if (typeof password !== "string" || password.length < 8 || password.length > 72) return reply("weak");
       if (found.has_app && !(await knowsPassword(email, password))) {
-        await sql`select private.recovery_try_failed(${found.user_id}::uuid)`;
+        await sql`select private.recovery_try_failed(${ticket}::uuid)`;
         return reply("password");
       }
       const res = await admin("PUT", `users/${found.user_id}`, { email: found.new_email, email_confirm: true, ...(found.has_app ? {} : { password }) });
@@ -113,6 +122,7 @@ Deno.serve(async (req) => {
     }
     if (act === "remove-app") {
       if (!me.both) return reply("signed-out");
+      if (typeof password !== "string" || !(await knowsPassword(me.email, password))) return reply("password");
       // The admin page depends on the app, so an admin's can't be removed here
       if ((await sql`select 1 from private.admins where user_id = ${me.id}::uuid`).length) return reply("error");
       const apps = await sql`select id, status from auth.mfa_factors where user_id = ${me.id}::uuid`;

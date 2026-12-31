@@ -53,6 +53,16 @@
     </form>
   </section>
 
+  <section class="panel narrow" id="invite" hidden>
+    <h1>Your invitation code</h1>
+    <p>Type in the code you were given when you were made an admin.</p>
+    <form novalidate>
+      <div class="field"><label for="invited">Invitation code</label><input id="invited" name="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" required></div>
+      <p class="status" role="alert"></p>
+      <button class="btn" type="submit">Continue</button>
+    </form>
+  </section>
+
   <section class="panel narrow" id="no" hidden>
     <h1>This account can't open the admin page</h1>
     <p id="no-who"></p>

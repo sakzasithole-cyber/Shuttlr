@@ -186,7 +186,7 @@
       const done = document.getElementById("done");
       const thanks = done.querySelector(".own-done");
       if (thanks) thanks.hidden = !isNew;
-      try { sessionStorage.setItem("shuttlr-signup", JSON.stringify(data)); } catch {} // fills in their account form
+      if (cfg.signUps) try { sessionStorage.setItem("shuttlr-signup", JSON.stringify({ ...data, at: Date.now() })); } catch {} // fills in their account form
       if (data.type === "rider") window.ShuttlrDb?.addRide({ event, from: data.from, people: data.people });
       form.closest("[data-form]").hidden = true;
       done.hidden = false;

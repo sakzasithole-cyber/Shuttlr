@@ -13,6 +13,7 @@
       unsent: "We couldn't send the SMS. Try again, or pick another way.",
       number: "That number can't get our SMSes. Use a South African cellphone number.",
       wrong: "That code is wrong or has run out. Check it, or send a new one.",
+      email: "To add a cellphone number, sign in with a code by email first.",
       app: "This account uses an authenticator app. Use that, or get a code by email."
     }[state];
     if (plain) throw Object.assign(new Error(state), { plain });

@@ -53,8 +53,9 @@ const api = (req, url, body) => {
     const app = factors.some(f => f.status === "verified"), say = (state, more) => [200, { state, ...more }];
     if (body.act === "add") { if (body.password !== pass) return say("password"); if (body.email === login) return say("same"); adding = body.email; return say("sent"); }
     if (body.act === "added") { if (body.code !== "888888") return say("wrong"); spare = adding; return say("done"); }
-    if (body.act === "start") return say("sent");
-    if (body.act === "remove-app") { factors = []; return say("done"); }
+    if (body.act === "start") return say("sent", { ticket: "t1" });
+    if (body.act === "remove-app") { if (body.password !== pass) return say("password"); factors = []; return say("done"); }
+    if (body.ticket !== "t1") return say("wrong");
     if (!spare || body.email !== login || body.code !== "888888") return say("wrong");
     if (body.act === "check") return say("ok", { app });
     if (app && body.password !== pass) return say("password");
@@ -164,7 +165,7 @@ const server = http.createServer((req, res) => {
     await page.fill("#prove-password", "nope nope"); await press("Continue"); await see("That password is wrong."); await page.fill("#prove-password", pass); await press("Continue"); await see("How do you want your code?"); assert.equal(login, "spare@example.com"); await see("spare@example.com");
     codes.length = 0; await press("Email me a code"); await see("We've sent a code to spare@example.com"); assert.deepEqual(codes, ["spare@example.com"]); await page.fill("#code", "123456"); await press("Continue"); await see("Your company is approved."); await see("Add a recovery email, so");
     // A lost app can be taken off, and a new one set up
-    { const was = factors; await press("Remove the app"); await press("Keep it"); await press("Remove the app"); await press("Yes, remove it"); await see("Your app is removed."); assert.equal(factors.length, 0); factors = was; }
+    { const was = factors; await press("Remove the app"); await press("Keep it"); await press("Remove the app"); await press("Yes, remove it"); await see("That password is wrong."); assert.notEqual(factors.length, 0); await page.fill("#recovery .app-row input", pass); await press("Yes, remove it"); await see("Your app is removed."); assert.equal(factors.length, 0); factors = was; }
     login = "thandi@example.com"; await page.reload(); await see("Your company is approved.");
     // Forgot password. A shuttle needs its app before it can set a new one.
     await press("Sign out"); await press("Forgot password?"); await page.fill("#forgot-email", "thandi@example.com"); await shot("8-forgot"); await press("Email me a code"); await see("If there's an account for");

@@ -73,7 +73,13 @@ function doPost(e) {
  * (60 a minute) and on each email address (5 an hour). The site keeps what people typed, so they can try again.
  */
 function tooMany(data) {
-  return overLimit('all', 60, 60) || overLimit(text(data.email).toLowerCase().slice(0, 100), 5, 3600);
+  return overLimit(inbox(data.email).slice(0, 100), 5, 3600) || overLimit('all', 60, 60);
+}
+
+/** The inbox behind an address, so name+1@ and name+2@ count as one. Gmail ignores dots too. */
+function inbox(email) {
+  var parts = text(email).toLowerCase().split('@'), name = parts[0].split('+')[0], gmail = /^(gmail|googlemail)\.com$/.test(parts[1]);
+  return (gmail ? name.replace(/\./g, '') : name) + '@' + (gmail ? 'gmail.com' : parts[1]);
 }
 
 /** Counts one more use of `key` in the current stretch of time, or says the limit has been reached. */
@@ -105,7 +111,7 @@ function save(data) {
   // The leading apostrophe makes Sheets store plain text, so nobody can submit a formula
   // and "+27" numbers survive.
   var values = COLUMNS[data.type].concat(TRACKING).map(function (k) {
-    var v = text(data[k]);
+    var v = text(data[k]).slice(0, k === 'notes' ? 1000 : 200);
     return /^\d{1,5}$/.test(v) ? Number(v) : v && "'" + v;
   });
   var row = [new Date()].concat(values, ['Yes', repeat ? 'Yes' : '']);
@@ -164,7 +170,7 @@ function knownEvent(name) {
 
 function addToList(data, joined) {
   var email = text(data.email).toLowerCase(), rows = listRows();
-  if (rows.some(function (r) { return String(r[0]).toLowerCase() === email; })) return;
+  if (rows.some(function (r) { return inbox(r[0]) === inbox(email); })) return;
   var first = text(data.name).split(/\s+/)[0];
   first = /^[A-Za-z\u00C0-\u024F'\u2019-]{2,20}$/.test(first) ? first.charAt(0).toUpperCase() + first.slice(1) : '';
   var event = knownEvent(text(data.event));
@@ -224,12 +230,13 @@ function welcomeEmail(to, first, event) {
   return { to: to, subject: "Hoot hoot! You're on the Shuttlr list", html: html };
 }
 
-/** Emails whoever owns the script. A mail failure never loses the registration. */
+/** Emails whoever owns the script, at most 10 times an hour. The sheet always has them all. A mail failure never loses the registration. */
 function notifyOwner(data) {
   try {
-    MailApp.sendEmail(Session.getEffectiveUser().getEmail(),
-      'New Shuttlr operator: ' + text(data.company).replace(/\s+/g, ' '),
-      COLUMNS.operator.map(function (k) { return k + ': ' + text(data[k]); }).join('\n'));
+    if (overLimit('notify', 10, 3600)) return;
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'New Shuttlr operator registration',
+      'Someone filled in the operator form with these details. Nobody has checked them.\n\n' +
+      COLUMNS.operator.map(function (k) { return k + ': ' + text(data[k]).replace(/\s+/g, ' ').slice(0, 300); }).join('\n'));
   } catch (err) {
     console.error(err);
   }
