@@ -221,8 +221,8 @@ const server = http.createServer((req, res) => {
     await press("Sign out"); db.profiles = []; confirmed = false; pass = null; codes.length = 0; await press("Create an account");
     for (const [k, v] of Object.entries({ name: "Thandi", surname: "Mokoena", mobile: "0821234567", email: "thandi@example.com", id: good, password: "derby day 1970", confirm: "derby day 1970" })) await page.fill("#up-" + k, v);
     await make.click(); await see("Check your email"); await page.reload(); await signIn(); await see("Check your email"); assert.equal(codes.length, 2, "an unconfirmed email gets a new code");
-    await page.fill("#code", "123456"); await press("Continue"); await see("So your shuttle knows"); await press("Save"); await see("Please fill this in."); await shot("9-details");
-    await page.fill("#name", "Thandi"); await page.fill("#surname", "Mokoena"); await page.fill("#mobile", "082 123 4567"); await page.fill("#id", good); await press("Save"); await see("Hi, Thandi");
+    await page.fill("#code", "123456"); await press("Continue"); await see("So your shuttle knows"); await press("Save"); await see("Please fill this in."); await press("Take my picture"); await snap(); await press("Use this one"); await see("Change my picture"); assert(!db.profiles[0]?.photo, "kept until they save"); await shot("9-details");
+    await page.fill("#name", "Thandi"); await page.fill("#surname", "Mokoena"); await page.fill("#mobile", "082 123 4567"); await page.fill("#id", good); await press("Save"); await see("Hi, Thandi"); assert.match(db.profiles[0].photo, /^\/9j\//); db.profiles[0].photo = null;
     assert.deepEqual(db.ride_requests.map(r => r.event), ["Older one", "Soweto Derby"]); assert.equal(await page.evaluate(() => localStorage.getItem("shuttlr-rides")), "[]");
     await page.reload(); await see("Hi, Thandi"); assert.equal(db.ride_requests.length, 2, "moved once");
     // Their own picture

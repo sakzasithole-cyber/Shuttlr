@@ -7,6 +7,18 @@
     me = must(await Account.db().rpc("save_details", { p_name: v.name, p_surname: v.surname, p_mobile: v.mobile, p_id: v.id || null }));
     try { sessionStorage.removeItem("shuttlr-signup"); } catch {}
   };
+  /* Their picture, on the account and on the details form. On the form it's kept until they save. */
+  let taken = null;
+  const store = async photo => { me = must(await Account.db().from("profiles").update({ photo }).eq("id", me.id).select().single()); };
+  const drawPhoto = (id, photo, save) => {
+    const b = el("button", photo ? "Change my picture" : "Take my picture", "add"), words = el("div", ""); b.type = "button";
+    words.append(el("p", photo ? "Your driver will use this to find you." : "Add your picture so your driver can find you. You'll need one before your first booking."), b);
+    b.addEventListener("click", () => Photo.take({
+      title: "Take your picture", words: "Look at the camera, with your whole face in the circle. No hat or sunglasses.", side: "user", problem: Account.why,
+      save: async p => { await save(p); drawPhoto(id, p, save); $(id).querySelector("button").focus(); }
+    }));
+    $(id).replaceChildren(Photo.face(photo, "you"), words);
+  };
   const edit = () => {
     const t = typed(), from = me || (t.type === "rider" ? t : {}), [first, ...rest] = (from.name || "").trim().split(/\s+/);
     // Older accounts have the whole name in one place
@@ -14,11 +26,12 @@
     // Someone who's been checked can't change their ID, and nobody gets to see it again
     const has = me?.has_id; $("id").value = ""; $("id").required = !has; $("id").placeholder = me?.status === "in_use" ? "Type your own ID number" : has ? "Saved. Only fill in to change it" : "";
     $("id-box").hidden = ["live", "paused"].includes(me?.status);
-    $("cancel").hidden = !whole();
+    $("cancel").hidden = !whole(); taken = null; drawPhoto("new-photo", me?.photo, async p => { taken = p; });
     show("details-step");
   };
   onSend(formIn("details-step"), "Saving…", async v => {
     await save(v); $("id").value = "";
+    if (taken) { await store(taken); taken = null; }
     await home();
   });
   $("get-verified").addEventListener("click", () => { $("soon").hidden = !!SHUTTLR.selfieChecks; $("selfie").hidden = !SHUTTLR.selfieChecks; show("verify-step"); });
@@ -31,16 +44,6 @@
     try { me = must(await Account.db().rpc("ask_for_help")); await home(); } catch (err) { $("help-status").textContent = Account.why(err); }
     $("help").disabled = false;
   });
-  /* Their picture */
-  const drawPhoto = () => {
-    const b = el("button", me.photo ? "Change my picture" : "Take my picture", "add"), words = el("div", ""); b.type = "button";
-    words.append(el("p", me.photo ? "Your driver will use this to find you." : "Add your picture so your driver can find you. You'll need one before your first booking."), b);
-    b.addEventListener("click", () => Photo.take({
-      title: "Take your picture", words: "Look at the camera, with your whole face in the circle. No hat or sunglasses.", side: "user", problem: Account.why,
-      save: async photo => { me = must(await Account.db().from("profiles").update({ photo }).eq("id", me.id).select().single()); drawPhoto(); $("photo").querySelector("button").focus(); }
-    }));
-    $("photo").replaceChildren(Photo.face(me.photo, "you"), words);
-  };
   /* What the top of the account says, and the button if they can ask us for something */
   const state = () => {
     const last = new Date(Date.parse(me.blocked_at) + 30 * 864e5);
@@ -59,7 +62,7 @@
   const home = async () => {
     $("hello").textContent = "Hi, " + me.name.trim().split(/\s+/)[0];
     $("details").replaceChildren(...[["Name", `${me.name} ${me.surname}`], ["Phone", me.mobile], ["ID number", "Saved"]].map(([k, v]) => { const d = el("div", ""); d.append(el("dt", k), el("dd", v)); return d; }));
-    drawPhoto();
+    drawPhoto("photo", me.photo, store);
     const [title, words, help] = state();
     $("verify-title").textContent = title; $("verify-text").textContent = words; $("get-verified").hidden = me.status !== "unverified";
     $("help").hidden = !help; $("help").textContent = help || ""; $("help-status").textContent = ""; $("fix-id").hidden = me.status !== "in_use";
@@ -82,5 +85,5 @@
     if (j && !whole()) try { await save(j); } catch (err) { edit(); for (const k in j) $(k).value = j[k]; formIn("details-step").querySelector(".status").textContent = Account.why(err); return; }
     await (whole() ? home() : edit());
     if (whole() && me.status === "unverified" && location.hash === "#verify") $("get-verified").click();
-  }, () => { me = null; Photo.shut(); $("photo").replaceChildren(); $("hello").textContent = "Your account"; $("rides").replaceChildren(); $("details").replaceChildren(); });
+  }, () => { me = null; Photo.shut(); taken = null; $("photo").replaceChildren(); $("new-photo").replaceChildren(); $("hello").textContent = "Your account"; $("rides").replaceChildren(); $("details").replaceChildren(); });
 })();
